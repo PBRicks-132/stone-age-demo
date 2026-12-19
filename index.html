@@ -114,6 +114,8 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 #held{position:fixed;pointer-events:none;width:var(--is);height:var(--is);margin:calc(var(--is)*-.5) 0 0 calc(var(--is)*-.5);display:flex;align-items:center;justify-content:center}
 #held img{width:80%}#held b{position:absolute;right:0;bottom:0;font:bold 11px monospace;color:#fff;text-shadow:1px 1px 0 #000}
 #recipes{display:none;max-height:60vh}
+#recq{width:100%;font:14px ui-monospace,Menlo,monospace;padding:8px 10px;margin-bottom:8px;border-radius:6px;border:2px solid #a8743e;background:#1c140c;color:#f4e4c8;-webkit-user-select:text;user-select:text}
+.recrow{opacity:.55}.recrow.can{opacity:1;outline:2px solid #6ee06e;outline-offset:-2px}.recrow small{display:block;font-size:10px;opacity:.8;margin-top:2px}
 .modes{display:flex;gap:10px;flex-wrap:wrap}
 .modes button{flex:1;min-width:140px;text-align:left;display:flex;flex-direction:column;gap:4px;padding:14px}
 .modes button span{font-weight:normal;font-size:12px}
@@ -1074,12 +1076,26 @@ function drawLA(dt){const a=la;if(!a)return;const g=a.g,s=a.s;
  if(a.pause>0){a.pause-=dt;a.t=0}else{a.x+=(a.dir==3?1:-1)*Math.min(s.spd,30)*.6*dt;a.t+=dt;if(a.x>a.W-s.w/2-4){a.dir=2;a.pause=.8}if(a.x<s.w/2+4){a.dir=3;a.pause=.8}if(Math.random()<.004)a.pause=1.2}
  g.setTransform(a.k,0,0,a.k,0,0);g.imageSmoothingEnabled=false;for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(a.cave?caveFloor[(x*3+y)%4==1?1:0]:grass[(x*7+y*3)%5==3?2:(x+y)%3?0:1],x*16,y*16);
  const im=(a.dir==3?s.fr:s.fl)[a.pause>0?0:SEQ[Math.floor(a.t*7)%4]],fy=a.H-10;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(Math.round(a.x)-s.hw,fy-1,s.hw*2,2);g.drawImage(im,Math.round(a.x-s.w/2),fy-s.h+2)}
+let recQ='';
+const recNeed=id=>{const r=RECIPE[id],need={};r.pat.forEach(row=>[...row].forEach(ch=>{if(ch!=' ')need[r.key[ch]]=(need[r.key[ch]]||0)+1}));return need};
+const haveN=id=>[...LISTS(),...(craft?[craft.cells]:[])].reduce((t,l)=>t+(l||[]).reduce((u,x)=>u+(x&&x.id==id?x.n:0),0),0);
+const recFits=id=>{const r=RECIPE[id];return r.pat.length<=craft.size&&Math.max(...r.pat.map(x=>x.length))<=craft.size};
+const canMake=id=>creative()||Object.entries(recNeed(id)).every(([k,n])=>haveN(k)>=n);
+function recList(){const q=recQ.trim().toLowerCase(),ids=Object.keys(RECIPE).filter(id=>!q||IT[id].n.toLowerCase().includes(q)||id.replace(/_/g,' ').includes(q));
+ ids.sort((a,b)=>(canMake(b)&&recFits(b))-(canMake(a)&&recFits(a)));
+ $('reclist').innerHTML=ids.length?ids.map(id=>{const ok=canMake(id),fit=recFits(id);return`<div class="row recrow${ok&&fit?' can':''}" data-act="userec" data-id="${id}"><div>${recipeHTML(id)}</div><span>➜</span><img src="${IT[id].url}" style="height:28px"><span class="nm">${IT[id].n}${RECIPE[id].n>1?' ×'+RECIPE[id].n:''}<small>${!fit?'Needs a crafting table':ok?'Tap to fill the grid':'Missing materials'}</small></span></div>`}).join(''):'<div style="padding:10px;opacity:.7">No recipes match</div>'}
+function useRecipe(id){const r=RECIPE[id];if(!recFits(id)){toast('Needs a crafting table (3×3)');return}
+ const need=recNeed(id),miss=Object.entries(need).filter(([k,n])=>!creative()&&haveN(k)<n);if(miss.length){toast('Missing '+miss.map(([k,n])=>`${n-haveN(k)} ${IT[k].n}`).join(', '));return}
+ craft.cells.forEach((c,i)=>{if(c){const left=addItem(c.id,c.n);if(left)dropItem(pl.x,pl.y+10,c.id,left);craft.cells[i]=null}}); // clear the grid back into the bag
+ r.pat.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==' ')return;const id2=r.key[ch];if(!creative()){const ref=findStack(s=>s.id==id2);take1(ref)}craft.cells[y*craft.size+x]={id:id2,n:1}}));
+ updateCraft();$('recipes').style.display='none';renderInv();toast(`${IT[id].n}: tap the result to craft`)}
 function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style.display=on?'block':'none';
- if(on)e.innerHTML='<div class="list">'+Object.keys(RECIPE).filter(id=>!/^(stone|copper|iron)_/.test(id)).map(id=>`<div class="row"><div>${recipeHTML(id)}</div><span>➜</span><img src="${IT[id].url}" style="height:28px"><span class="nm">${IT[id].wp&&PAT[IT[id].wp]?WT[IT[id].wp].n+' (gold = material)':IT[id].n}${RECIPE[id].n>1?' ×'+RECIPE[id].n:''}</span></div>`).join('')+'</div>'}
+ if(on){e.innerHTML='<input id="recq" type="search" placeholder="Search recipes…" autocomplete="off" autocorrect="off" autocapitalize="off"><div id="reclist" class="list"></div>';$('recq').value=recQ;$('recq').addEventListener('input',ev=>{recQ=ev.target.value;recList()});recList()}}
 // ---------- input ----------
 const keys={};let jx=0,jy=0,pd=null;
 const SLOTKEYS=['w0','w1','h0','h1','h2','h3'];
 addEventListener('keydown',e=>{if(e.target===$('devin')){if(e.key=='Enter'){runCmd(e.target.value);e.target.value=''}else if(e.key=='Escape')devToggle(false);return}
+ if(/INPUT|TEXTAREA/.test(e.target.tagName)){if(e.key=='Escape')e.target.blur();return}
  const k=e.key.toLowerCase();if(mode=='play'&&(k=='/'||k=='`')){e.preventDefault();devToggle(true);return}keys[k]=1;if(mode!='play'||mg){if(k==' ')e.preventDefault();return}
  if(k=='e'||k=='i'){invOpen?closeInv():openInv(2)}else if(k=='escape')closeInv();
  else if(k=='b')setBuild(!build.on);else if(k=='r'&&build.on)buildRemove();
@@ -1106,6 +1122,7 @@ addEventListener('pointerdown',e=>{if(mg){mgHold=true;e.preventDefault()}});['po
 document.addEventListener('pointerup',e=>{if(!pd||Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>12){pd=null;return}const b=pd.b;pd=null;
  if(e.target===cv&&mode=='play'&&!invOpen){const dpr=devicePixelRatio||1,wx=e.clientX*dpr/S+camX,wy=e.clientY*dpr/S+camY,tx=Math.floor(wx/T),ty=Math.floor(wy/T);
   if(Math.hypot(tx*T+8-pl.x,ty*T+8-pl.y)<44)useObj(tx,ty);return}
+ if(e.target.id=='inv'&&invOpen){closeInv();return}
  const el=e.target.closest('[data-act]');if(el)onAct(el.dataset.act,el,b==2)});
 function onAct(a,el,right){const i=+el.dataset.i;
  if(a!='del')pendingDel=-1;
@@ -1140,6 +1157,7 @@ function onAct(a,el,right){const i=+el.dataset.i;
  else if(a=='close')closeInv();
  else if(a=='quit')quitToMenu();
  else if(a=='recipes')recipesPanel();
+ else if(a=='userec')useRecipe(el.dataset.id);
  else if(a=='pickup'){const[tx,ty]=craft.tile;closeInv();setObj(tx,ty,0);const left=addItem('table',1);if(left)dropItem(tx*T+8,ty*T+12,'table',1)}}
 ['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.scroll'))e.preventDefault()},{passive:false});
