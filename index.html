@@ -1287,6 +1287,12 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  requestAnimationFrame(frame)}
 window.__set=(x,y,v)=>setObj(x,y,v);window.game={get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
+// self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
+// and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
+const myVer=(document.querySelector('.ver')||{}).textContent;
+function checkUpdate(){if(location.protocol=='file:'||mode=='play'&&!document.hidden&&0)return;fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/<div class="ver">([^<]+)<\/div>/);
+ if(m&&myVer&&m[1]!=myVer){if(mode=='play')saveGame();location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})}
+checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 })();
 </script>
 </body>
