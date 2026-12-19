@@ -400,6 +400,26 @@ const caveFace=mk(16,16,g=>{R(g,'#5a4c40',0,0,16,16);R(g,'#6e5e50',0,0,16,2);R(g
 const sFloor=mk(16,16,g=>{R(g,'#c8a868',0,0,16,16);R(g,'#b8985a',0,7,16,1);R(g,'#b8985a',0,15,16,1);R(g,'#b8985a',7,0,1,7);R(g,'#b8985a',12,8,1,7);R(g,'#d8b878',1,1,5,1);for(let i=0;i<5;i++)R(g,'#bca060',rnd()*15|0,rnd()*15|0,1,1)});
 const sTop=mk(16,16,g=>{R(g,'#4a3a26',0,0,16,16);for(let i=0;i<5;i++)R(g,'#5a4630',rnd()*14|0,rnd()*14|0,2,1)});
 const sFace=mk(16,16,g=>{R(g,'#b08848',0,0,16,16);R(g,'#c89a58',0,0,16,2);R(g,'#8a6a36',0,7,16,1);R(g,'#8a6a36',0,14,16,2);R(g,'#8a6a36',5,2,1,5);R(g,'#8a6a36',11,8,1,6);R(g,'#d8aa68',1,2,3,1)});
+// biomes: 0 temperate · 1 desert · 2 rainforest · 3 snow. Same tile ids, different art at bake time
+const dune=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#e6c27a',0,0,16,16);for(let i=0;i<3;i++){const y=2+rnd()*12|0,x=rnd()*8|0;R(g,'#d4ac62',x,y,6+rnd()*4|0,1);R(g,'#f2d696',x+1,y-1,4,1)}
+ if(v==2){R(g,'#8a7a5a',5+rnd()*6|0,5+rnd()*6|0,2,1)}if(v==3){const x=4+rnd()*8|0,y=6+rnd()*6|0;R(g,'#a08a4a',x,y,1,2);R(g,'#a08a4a',x+2,y-1,1,3);R(g,'#b8a05a',x-1,y,1,1)}}));
+const jungle=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#3f8a2e',0,0,16,16);for(let i=0;i<11;i++)R(g,rnd()<.5?'#337a26':'#52a03a',rnd()*15|0,rnd()*15|0,rnd()<.5?1:2,1);
+ if(v>1){const x=3+rnd()*9|0,y=3+rnd()*9|0;R(g,'#2a6a20',x,y+1,1,2);R(g,v==2?'#e83a6a':'#b04ad0',x-1,y,3,1);R(g,v==2?'#e83a6a':'#b04ad0',x,y-1,1,3);R(g,'#ffe14d',x,y,1,1)}
+ if(v==1){line(g,'#2a6a20',4,13,7,8,1);line(g,'#2a6a20',10,13,8,8,1)}}));
+const snowT=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#eef3f8',0,0,16,16);for(let i=0;i<8;i++)R(g,rnd()<.5?'#dfe7f0':'#ffffff',rnd()*15|0,rnd()*15|0,rnd()<.5?1:2,1);
+ if(v==2){R(g,'#7a8a6a',5+rnd()*6|0,6+rnd()*6|0,1,2);R(g,'#ffffff',4,5,3,1)}if(v==3){R(g,'#c8d4e0',4+rnd()*6|0,4+rnd()*6|0,3,2)}}));
+const iceSand=mk(16,16,g=>{R(g,'#d8dee4',0,0,16,16);for(let i=0;i<8;i++)R(g,rnd()<.5?'#c4ccd4':'#eef2f6',rnd()*15|0,rnd()*15|0,1,1)});
+const BT=[null,[...dune,dune[0]],[...jungle,sand],[...snowT,iceSand]];
+const cactus=mk(16,32,g=>{ell(g,'rgba(0,0,0,.2)',8,29,5,2);R(g,'#2f6a2a',6,8,5,21);R(g,'#4a9a3a',7,8,3,21);R(g,'#6cbc54',7,9,1,18);ell(g,'#4a9a3a',8,8,2,2);
+ R(g,'#2f6a2a',1,14,4,3);R(g,'#2f6a2a',1,9,3,6);R(g,'#4a9a3a',2,9,1,7);R(g,'#2f6a2a',11,17,4,3);R(g,'#2f6a2a',12,12,3,6);R(g,'#4a9a3a',13,12,1,7);
+ [[6,12],[10,16],[6,20],[10,24],[2,10],[14,13]].forEach(([x,y])=>R(g,'#e8f0c0',x,y,1,1));R(g,'#f07ab0',8,5,2,2)});
+const jtree=mk(16,32,g=>{ell(g,'rgba(0,0,0,.25)',8,29,7,2);R(g,'#4a2a14',6,14,4,15);R(g,'#6a3e20',6,14,2,15);R(g,'#4a2a14',4,27,8,2);
+ const CL=[[3,12,4,4],[13,12,4,4],[8,9,7,6],[4,5,4,4],[12,5,4,4],[8,2,5,3]];CL.forEach(([x,y,rx,ry])=>ell(g,'#0f2e12',x,y,rx,ry));CL.forEach(([x,y,rx,ry])=>ell(g,'#1f5a22',x,y,rx-1,ry-1));CL.forEach(([x,y,rx,ry])=>ell(g,'#2f7a2c',x-1,y-1,Math.max(1,rx-2),Math.max(1,ry-2)));
+ [[3,15,7],[12,15,9],[9,14,5]].forEach(([x,y,h])=>{for(let k=0;k<h;k++)R(g,'#2a7a2a',x+(k%3==1?1:0),y+k,1,1)});[[5,4],[10,3],[6,9],[11,8]].forEach(([x,y])=>R(g,'#5aa848',x,y,2,1));R(g,'#e83a3a',12,10,1,1);R(g,'#ffcc33',4,11,1,1)});
+const pine=mk(16,32,g=>{ell(g,'rgba(0,0,0,.2)',8,29,6,2);R(g,'#4a2a14',7,22,3,7);
+ for(let i=0;i<4;i++){const y=3+i*5,w=3+i*2;for(let k=0;k<6;k++){const ww=Math.round(w*k/5);R(g,'#1f4a2a',8-ww,y+k,ww*2+1,1)}R(g,'#2f6a3a',8-w+1,y+5,w,1);R(g,'#ffffff',8-Math.round(w*.5),y+1,Math.round(w*.6)+1,1);R(g,'#eef3f8',8-w,y+5,2,1);R(g,'#eef3f8',8+w-1,y+5,2,1)}
+ R(g,'#ffffff',8,2,1,1)});
+const TREEB=[tree,cactus,jtree,pine];
 const TILES=[...grass,sand,water,...caveFloor,caveTop,caveFace,sFloor,sTop,sFace]; // 6,7 cave floor · 8/9 cave wall · 10 sandstone floor · 11/12 sandstone wall
 const SOLIDT=t=>t==5||t==8||t==9||t==11||t==12;
 // ---------- items ----------
@@ -492,7 +512,7 @@ rec(['T T','TCT','TTT'],{T:'stone',C:'coal'},'fireplace');
 rec(['WTW','WCW','WWW'],{W:'wood',T:'stone',C:'coal'},'filter');
 // ---------- world: 128x128 chunks of 32x32 tiles = 4096x4096 tiles ----------
 const CS=32,NC=128,WTL=CS*NC,CPX=CS*T,WPX=WTL*T,SX=WTL/2,SY=WTL/2;
-let fires={},filt={},nowT=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
+let fires={},filt={},nowT=0,wx={rain:0,a:0,next:40,bio:0},coldT=0,curB=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
 let SEED=1337,mods={},lvl=0,cave=null,wmods=null,wdrops=[],caveRet=null,trans=null,lvlBan=0,deepest=0;const CW=48;
 const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t);
@@ -501,17 +521,22 @@ const fbm=(x,y,s,sc)=>vn(x/sc,y/sc,s)*.65+vn(x/sc*2.3,y/sc*2.3,s+7)*.35;
 const nearSpawn=(x,y)=>Math.abs(x-SX)<5&&Math.abs(y-SY)<5;
 const height=(x,y)=>{const d=Math.hypot(x-SX,y-SY);return Math.max(fbm(x,y,SEED,22)*.75+vn(x/170,y/170,SEED+5)*.35-.05,.6-d*.035)}; // raised island around spawn
 const chunks=new Map(),dinos=[];
+const biome=(x,y)=>{const d=Math.max(Math.abs(x-SX),Math.abs(y-SY));if(d<70)return 0;
+ const te=vn(x/300,y/300,SEED+900)*.75+vn(x/70,y/70,SEED+901)*.25,we=vn(x/260,y/260,SEED+950)*.75+vn(x/70,y/70,SEED+951)*.25;return te>.6&&we<.5?1:te<.36?3:we>.58?2:0};
+const biomeAt=(tx,ty)=>{if(lvl||!inb(tx,ty))return 0;const c=chunkAt(tx,ty);return c.b?c.b[(ty&31)*CS+(tx&31)]:0};
+const BNAME=['','Desert','Rainforest','Snowfield'];
 const applyM=(m,t,o)=>{for(const i in m)if(i[0]=='t')t[+i.slice(1)]=m[i];else o[i]=m[i]};
 function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  const t=new Uint8Array(CS*CS),o=new Uint8Array(CS*CS);
  if(lvl){for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x;if(wx<CW&&wy<CW){t[i]=cave.t[wy*CW+wx];o[i]=cave.o[wy*CW+wx]}else t[i]=8}
   const m=mods[k];if(m)applyM(m,t,o);c={k,cx,cy,t,o,cv:null};chunks.set(k,c);return c}
- for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x,h=height(wx,wy);
+ const bm=new Uint8Array(CS*CS);
+ for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x,h=height(wx,wy),bb=bm[i]=biome(wx,wy);
   if(h<.3){t[i]=5;continue}if(h<.34){t[i]=4;continue}
   const r=hash(wx,wy,SEED+3);t[i]=r<.75?0:r<.9||fbm(wx,wy,SEED+20,12)<.55?1:2+(r*1e3|0)%2;
   if(nearSpawn(wx,wy))continue;
   const r2=hash(wx,wy,SEED+9);
-  if(r2<(fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:.015))o[i]=1;            // forests
+  if(r2<(bb==2?.32:bb==1?.006:fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:bb==3?.04:.015))o[i]=1;            // forests (rainforest: dense, desert: the odd cactus)
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
    const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.105?3:r3>.9?17:2}}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
@@ -523,11 +548,11 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   for(let y=py-2*PYR;y<=py+1&&ok;y++)for(let x=px-PYR;x<=px+PYR;x++)if(t[y*CS+x]>=5){ok=0;break}
   if(ok){for(let y=py-2*PYR-1;y<=py+1;y++)for(let x=px-PYR-1;x<=px+PYR+1;x++)o[y*CS+x]=0;for(let y=py-2*PYR;y<=py;y++)for(let x=px-PYR;x<=px+PYR;x++)o[y*CS+x]=20;o[py*CS+px]=19}}
  const m=mods[k];if(m)applyM(m,t,o);
- c={k,cx,cy,t,o,cv:null};chunks.set(k,c);spawnDinos(c);return c}
+ c={k,cx,cy,t,o,b:bm,cv:null};chunks.set(k,c);spawnDinos(c);return c}
 // 0-2 dinos per chunk, species by weight; no carnivores within ~48 tiles of spawn
 function spawnDinos(c){if(lvl)return;const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
- const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,tw=pool.reduce((a,s)=>a+s.wt,0);
- for(let m=0;m<n;m++){let r=hash(cx*7+m,cy,SEED+200)*tw,s=pool[0];for(const q of pool){if((r-=q.wt)<0){s=q;break}}
+ const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,W=s=>s.diet=='C'?s.wt*1.2:s.wt,tw=pool.reduce((a,s)=>a+W(s),0); // carnivores weighted 20% higher
+ for(let m=0;m<n;m++){let r=hash(cx*7+m,cy,SEED+200)*tw,s=pool[0];for(const q of pool){if((r-=W(q))<0){s=q;break}}
   for(let j=0;j<16;j++){const x=(cx*CS+2+hash(cx,cy*9+j,SEED+300+m)*28|0)*T+8,y=(cy*CS+2+hash(cx*9+j,cy,SEED+400+m)*28|0)*T+12;
    if(!hit(x,y,s.hw,s.hh)){dinos.push({s,x,y,dir:hash(cx,cy,m)<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -602,7 +627,7 @@ const bSpr=[0,1,2,3].map(f=>mk(24,24,g=>{ell(g,'#6e6458',12,12,11,11);ell(g,'#8a
 function spawnAliens(L){const pool=AL.filter(a=>a.lvl<=L&&a.lvl>=Math.min(L,10)-3),n=Math.min(24,6+L),r=rng(SEED+L*131);
  for(let m=0;m<n&&cave.reach.length;m++){const s=pool[r()*pool.length|0],[x,y]=cave.reach[r()*cave.reach.length|0],px=x*T+8,py=y*T+12;
   if(!hit(px,py,s.hw,s.hh))dinos.push({s,x:px,y:py,dir:r()<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:-1,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0})}}
-const zoneName=()=>lvl<0?'PYRAMID':lvl?'CAVE · LEVEL '+lvl:'';
+const zoneName=()=>lvl<0?'PYRAMID':lvl?'CAVE · LEVEL '+lvl:(BNAME[curB]||'').toUpperCase();
 function modeLabel(){$('mode').textContent=[sv&&sv.mode=='creative'?'CREATIVE':'',zoneName()].filter(Boolean).join(' · ')}
 function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeInv();setBuild(false);fish=null;
   if(!lvl){caveRet={x:etx*T+8,y:(ety+1)*T+10};wmods=mods;wdrops=drops.splice(0)}else drops.length=0;
@@ -610,7 +635,7 @@ function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeIn
 function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBuild(false);fish=null;lvl=0;cave=null;mods=wmods;resetWorld();drops.length=0;drops.push(...wdrops);wdrops=[];pl.x=caveRet.x;pl.y=caveRet.y;pl.dir=0;pl.kx=pl.ky=0;modeLabel()};
  if(now)f();else if(!trans)trans={t:0,fn:f}}
 function checkPortal(){const tx=Math.floor(pl.x/T),ty=Math.floor((pl.y-3)/T),o=objAt(tx,ty);if(o==19&&!lvl)goPyr(tx,ty);else if(o==14&&!lvl)goCave(1,tx,ty);else if(o==15&&lvl)goCave(lvl+1);else if(o==16&&lvl)leaveCave()}
-function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x];g.drawImage(TILES[v],x*T,y*T);
+function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x],b=c.b?c.b[y*CS+x]:0;g.drawImage(v<5&&b?BT[b][v]:TILES[v],x*T,y*T);if(v==5&&b==3)R(g,'rgba(230,245,255,.28)',x*T,y*T,16,16);
  if(v==5&&(lvl?(y?c.t[(y-1)*CS+x]:8)!=5:y?c.t[(y-1)*CS+x]!=5:(chunks.get(c.k-NC)?chunks.get(c.k-NC).t[(CS-1)*CS+x]!=5:height(c.cx*CS+x,c.cy*CS+y-1)>=.3)))R(g,lvl?'#8ab8d8':'#cfe8ff',x*T,y*T,16,1)}})}
 const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
 const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
@@ -720,6 +745,9 @@ function setBuild(on){if(mode!='play'||pl.dead)on=false;build.on=on;document.bod
  renderHotbar()}
 const curTile=()=>[Math.floor(build.cx/T),Math.floor(build.cy/T)];
 function dropChest(tx,ty){const k=tx+','+ty,c=chests[k];if(c)c.forEach(s=>{if(s)dropItem(tx*T+8,ty*T+12,s.id,s.n)});delete chests[k]}
+function dropAll(){if(creative()||!inv)return;if(invOpen)closeInv();const inCave=!!lvl,x=inCave?caveRet.x:pl.x,y=inCave?caveRet.y:pl.y,L=[inv.w,inv.h,inv.m,inv.a,inv.b];let n=0;
+ for(const l of L)if(l)for(let i=0;i<l.length;i++){const s=l[i];if(!s)continue;const o={x:x+(Math.random()*10-5),y:y+(Math.random()*8-4),id:s.id,n:s.n,t:0,d:s.d};(inCave?wdrops:drops).push(o);l[i]=null;n++}
+ if(held){(inCave?wdrops:drops).push({x,y,id:held.id,n:held.n,t:0});held=null}if(n)toast(inCave?'Your things were left at the cave entrance':'Your things were left where you fell');changed()}
 function swapActive(id){const ref=slotRef(act),s=ref[0][ref[1]];if(s.n<=1){s.id=id;delete s.d;changed()}else{s.n--;changed();const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1)}}
 function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];
  if(o>=30&&o<=33&&it&&(it.food||it.drink))return 0; // eating/drinking beats using the fire or filter
@@ -1111,7 +1139,7 @@ function update(dt){
  const play=mode=='play';
  if(play){sv.time+=dt;if((saveT+=dt)>15){saveT=0;saveGame()}}
  pl.acd-=dt;pl.atk-=dt;pl.inv-=dt;pl.lastHurt+=dt;if(pl.shake)pl.shake.t-=dt;
- if(play&&pl.dead){if(build.on)setBuild(false);fish=null;pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.hun=pl.thr=8;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
+ if(play&&pl.dead){if(build.on)setBuild(false);fish=null;if(!pl.dropped){pl.dropped=1;dropAll()}pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.hun=pl.thr=8;pl.dropped=0;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
  else if(play){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
   let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
@@ -1126,9 +1154,15 @@ function update(dt){
   for(const k in fires){const f=fires[k];if((f.z||0)!=lvl)continue;if((f.left-=dt)<=0){delete fires[k];const[x,y]=k.split(',').map(Number);if(objAt(x,y)==30)setObj(x,y,31)}}
   for(const k in filt){const f=filt[k];if(f.raw>0){if((f.t+=dt)>=30){f.t=0;f.raw--;f.clean++}}else f.t=0}
   if(pl.poison>0&&(pl.pt=(pl.pt||0)+dt)>1.2){pl.pt=0;pl.poison--;if(!creative()){pl.hp=Math.max(0,pl.hp-1);hearts();burst(pl.x,pl.y-8,'#5ad05a',5);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent='Poisoned by a dart trap';$('msg').style.display='block'}}}
-  if(!creative()){pl.hunT=(pl.hunT||0)+dt;pl.thrT=(pl.thrT||0)+dt;if(pl.hunT>90){pl.hunT=0;pl.hun=Math.max(0,pl.hun-1);hearts();if(pl.hun==2)toast("You're getting hungry")}if(pl.thrT>60){pl.thrT=0;pl.thr=Math.max(0,pl.thr-1);hearts();if(pl.thr==2)toast("You're getting thirsty")}
+  {const nb=biomeAt(pl.x/T|0,pl.y/T|0);if(nb!=curB){curB=nb;modeLabel();if(nb)toast(['','Desert · you get thirsty faster','Rainforest · expect rain','Snowfield · wear 6+ armor or stay near a fire'][nb])}}
+  if(!lvl){if((wx.next-=dt)<=0){wx.rain=Math.random()<[.2,.03,.6,.35][curB];wx.next=wx.rain?40+Math.random()*80:60+Math.random()*120}}else wx.rain=0;
+  wx.a+=((wx.rain&&curB!=1?1:0)-wx.a)*Math.min(1,dt*.5);
+  if(wx.a>.5)for(const k in fires){const f=fires[k];if(f.z)continue;const[x,y]=k.split(',').map(Number);if(Math.abs(x-pl.x/T)<48&&Math.abs(y-pl.y/T)<48&&biomeAt(x,y)!=1&&objAt(x,y)==30){delete fires[k];setObj(x,y,31);burst(x*T+8,y*T+4,'#bbb',8);toast(curB==3?'The snow put out a campfire':'The rain put out a campfire')}}
+  if(!creative()&&curB==3&&!lvl&&armorPts()<6){let warm=0;const px=pl.x/T|0,py=pl.y/T|0;for(let y=py-3;y<=py+3&&!warm;y++)for(let x=px-3;x<=px+3;x++){const o=objAt(x,y);if(o==30||o==32){warm=1;break}}
+   if(!warm&&(coldT+=dt)>4){coldT=0;pl.hp=Math.max(0,pl.hp-1);pl.lastHurt=0;hearts();burst(pl.x,pl.y-8,'#bfe8ff',5);toast('Freezing! You need 6+ armor here (or a fire)');if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent='Froze to death';$('msg').style.display='block'}}}else coldT=0;
+  if(!creative()){pl.hunT=(pl.hunT||0)+dt;pl.thrT=(pl.thrT||0)+dt*(curB==1&&!lvl?1.8:1);if(pl.hunT>90){pl.hunT=0;pl.hun=Math.max(0,pl.hun-1);hearts();if(pl.hun==2)toast("You're getting hungry")}if(pl.thrT>60){pl.thrT=0;pl.thr=Math.max(0,pl.thr-1);hearts();if(pl.thr==2)toast("You're getting thirsty")}
    if((!pl.hun||!pl.thr)&&(pl.nt+=dt)>8){pl.nt=0;pl.hp=Math.max(0,pl.hp-1);pl.lastHurt=0;hearts();burst(pl.x,pl.y-8,pl.thr?'#e0a040':'#4aa0e0',4);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent=pl.thr?'Starved':'Died of thirst';$('msg').style.display='block'}}}
-  if(pl.hp<pl.max&&pl.lastHurt>6&&(creative()||pl.hun>=3&&pl.thr>=3)&&(pl.rg+=dt)>3){pl.rg=0;pl.hp=Math.min(pl.max,Math.floor(pl.hp)+1);hearts()}}
+  if(pl.hp<pl.max&&pl.lastHurt>6&&(creative()||pl.hun>=7&&pl.thr>=7)&&(pl.rg+=dt)>3){pl.rg=0;pl.hp=Math.min(pl.max,Math.floor(pl.hp)+1);hearts()}}
  const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2; // carnivores notice you within half the portrait screen width
  for(const d of dinos){const s=d.s,blocked=d.bx||d.by;d.bx=d.by=0;d.cd-=dt;d.hurt-=dt;d.bar-=dt;
   const dx=pl.x-d.x,dy=pl.y-d.y,dist=Math.hypot(dx,dy)||1;
@@ -1214,7 +1248,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
- for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]})}
+ for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==1?TREEB[biomeAt(x,y)]:o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]})}
  const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
  for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:Math.round(o.x)-8,dy:Math.round(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
  if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
@@ -1242,11 +1276,16 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const b of boulders){R(ctx,'rgba(0,0,0,.3)',Math.round(b.x)-10,Math.round(b.y)-2,20,4);ctx.drawImage(bSpr[Math.floor(b.t*10)%4],Math.round(b.x)-12,Math.round(b.y)-22)}
  for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2);R(ctx,p.c,Math.round(p.x),Math.round(p.y),2,2)}ctx.globalAlpha=1;
  if(lvl&&mode=='play')drawDark(cx,cy);
+ if(mode=='play'&&!lvl){const g=ctx;g.setTransform(S,0,0,S,0,0);const a=wx.a;
+  if(curB==1){g.fillStyle='rgba(255,170,60,.07)';g.fillRect(0,0,VW,VH)}else if(curB==3){g.fillStyle='rgba(200,230,255,.10)';g.fillRect(0,0,VW,VH)}
+  if(a>.02){g.fillStyle=`rgba(20,30,50,${.2*a})`;g.fillRect(0,0,VW,VH);const n=Math.round(140*a);
+   if(curB==3){g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<n;i++){const x=((i*73.13+nowT*12+Math.sin(nowT+i)*8)%VW+VW)%VW,y=(i*91.7+nowT*(28+i%5*6))%VH;g.fillRect(Math.round(x),Math.round(y),i%3?1:2,i%3?1:2)}}
+   else{g.fillStyle='rgba(180,205,255,.55)';for(let i=0;i<n;i++){const x=((i*73.13-nowT*40)%VW+VW)%VW,y=(i*91.7+nowT*(260+i%7*20))%VH;g.fillRect(Math.round(x),Math.round(y),1,5)}}}}
  if(mg&&mode=='play')mgDraw();
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.game={get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.game={get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 })();
 </script>
