@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Stone Age Demo</title>
+<title>Rocks and Rayguns</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Stone Age">
+<meta name="apple-mobile-web-app-title" content="Rocks and Rayguns">
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACS0lEQVR4nO3aMU0lUBRFURQwPQoIzRiAEh00CCDBDSU0GMAHGqgRQUXHScj8fM5l7kq2gJvzVvlObh6vpC87qV+gscGhGByKwaEYHIrBoRgcisGhGByKwaEYHIrBoRgcisGhGByKwaEYHIrBoRgcitVwXJ//0TeDQ3DAAQcccMABBxxwwDEzOAQHHHDAAQcccMABBxwzg0NwwAEHHHDAAQcccMAxMzi0CUd90yXBITgEh+DoD7chOASH4BAc/eE2BIfg+Ozt6X5VcMABBxxwwAEHHHDAAQccM4MDDjjggAMOOOCAAw444JgZHHDAAQcccMABBxxwwAHHzOCAA47j47g4O/3njvfAh1wFBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAGHD8ZwwAEHHHDAAQcccMABBxwzggMOOOCAAw44Oh0y9PPtZaVDbq4PDgcccMABBxxwwAEHHPOCAw444IADDjjggGNN9cHhmFt9cDjmVh8cjrnVB4djbvXB4ZhbfXA45lYfHI651QeHY271weGYW33w34RDE4JDMTgUg0MxOBSDQzE4FINDMTgUg0OxI+J4f33QDwSH4BAcgqM/3IbgEByCQ3D0h9sQHPq/cLzc/dUPBIfgEByCoz/chuAQHIJDcPSH2xAcgkNwCI7+cBuCQ3AIDsHRH25DcAgOwSE4+sNtCA7BITgER3+4DcEhOASH4OgPtyE4BIfgEBz94TYEh+AQHIKjP9yG4BAcgkO/AscHXpdDg6ww3I8AAAAASUVORK5CYII=">
 <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACS0lEQVR4nO3aMU0lUBRFURQwPQoIzRiAEh00CCDBDSU0GMAHGqgRQUXHScj8fM5l7kq2gJvzVvlObh6vpC87qV+gscGhGByKwaEYHIrBoRgcisGhGByKwaEYHIrBoRgcisGhGByKwaEYHIrBoRgcitVwXJ//0TeDQ3DAAQcccMABBxxwwDEzOAQHHHDAAQcccMABBxwzg0NwwAEHHHDAAQcccMAxMzi0CUd90yXBITgEh+DoD7chOASH4BAc/eE2BIfg+Ozt6X5VcMABBxxwwAEHHHDAAQccM4MDDjjggAMOOOCAAw444JgZHHDAAQcccMABBxxwwAHHzOCAA47j47g4O/3njvfAh1wFBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAEHHHDAAQcccMABBxxwwAGHD8ZwwAEHHHDAAQcccMABBxwzggMOOOCAAw44Oh0y9PPtZaVDbq4PDgcccMABBxxwwAEHHPOCAw444IADDjjggGNN9cHhmFt9cDjmVh8cjrnVB4djbvXB4ZhbfXA45lYfHI651QeHY271weGYW33w34RDE4JDMTgUg0MxOBSDQzE4FINDMTgUg0OxI+J4f33QDwSH4BAcgqM/3IbgEByCQ3D0h9sQHPq/cLzc/dUPBIfgEByCoz/chuAQHIJDcPSH2xAcgkNwCI7+cBuCQ3AIDsHRH25DcAgOwSE4+sNtCA7BITgER3+4DcEhOASH4OgPtyE4BIfgEBz94TYEh+AQHIKjP9yG4BAcgkO/AscHXpdDg6ww3I8AAAAASUVORK5CYII=">
@@ -63,7 +63,7 @@ body:not(.playing) #bld,body:not(.playing) #rem,body:not(.playing) #bmsg{display
 #ui{position:fixed;inset:0;display:flex}
 .scr{position:absolute;inset:0;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
 #scr-title{align-items:center;justify-content:center;gap:14px;background:radial-gradient(rgba(0,0,0,.15),rgba(0,0,0,.6))}
-#scr-title h1{margin:0;font:bold 44px ui-monospace,Menlo,monospace;letter-spacing:4px;color:#ffe9b0;text-shadow:0 4px 0 #6a4022,0 6px 12px #000}
+#scr-title h1{margin:0;font:bold min(44px,10.5vw)/1.05 ui-monospace,Menlo,monospace;letter-spacing:4px;text-align:center;color:#ffe9b0;text-shadow:0 4px 0 #6a4022,0 6px 12px #000}
 #scr-title .sub{opacity:.85;margin-bottom:18px;text-shadow:0 2px 0 #000}
 #scr-title button{width:220px;font-size:20px;padding:14px}
 #scr-title .ver{position:absolute;right:calc(env(safe-area-inset-right) + 14px);bottom:calc(env(safe-area-inset-bottom) + 12px);font:12px ui-monospace,Menlo,monospace;opacity:.7;text-shadow:0 1px 0 #000}
@@ -136,7 +136,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
  <div class="hbrow"><div id="iw" class="grid"></div><div id="ih" class="grid"></div><div class="grid"><div class="slot trash" data-act="trash" id="trash"></div></div></div>
 </div><div id="held"></div><div id="tip"></div></div>
 <div id="ui">
- <div id="scr-title" class="scr"><h1>STONE AGE</h1><div class="sub">a prehistoric survival demo</div><button data-act="go-saves">Play</button><button data-act="go-lib">Library</button><div class="ver">v0.0.3</div></div>
+ <div id="scr-title" class="scr"><h1>ROCKS AND RAYGUNS</h1><div class="sub">a prehistoric survival demo</div><button data-act="go-saves">Play</button><button data-act="go-lib">Library</button><div class="ver">v0.0.3</div></div>
  <div id="scr-saves" class="scr"><div class="box panel"><div class="hdr"><button data-act="home">‹ Back</button><h2 id="savesTitle">Choose a save slot</h2></div><div id="slots" class="list scroll"></div></div></div>
  <div id="scr-lib" class="scr"><div class="box panel"><div class="hdr"><button data-act="lib-back">‹ Back</button><h2>Library</h2></div>
   <div class="tabs"><button data-act="tab" data-t="creatures">Creatures</button><button data-act="tab" data-t="weapons">Weapons</button><button data-act="tab" data-t="items">Items</button></div>
