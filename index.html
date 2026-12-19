@@ -21,7 +21,10 @@ button{font:bold 15px ui-monospace,Menlo,monospace;color:#3b2a1a;background:#e8c
 button:active{transform:translateY(2px);border-bottom-width:2px}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 /* HUD */
-body:not(.playing) #atk,body:not(.playing) #hotbar,body:not(.playing) #top{display:none}
+body:not(.playing) #atk,body:not(.playing) #hotbar,body:not(.playing) #top,body:not(.playing) #devbtn,body:not(.playing) #dev{display:none!important}
+#devbtn{position:fixed;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 8px);font:bold 12px ui-monospace,Menlo,monospace;color:#cfe;background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.3);border-radius:6px;padding:4px 7px}
+#dev{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 40px);width:min(92vw,420px);display:none;z-index:6}
+#dev input{width:100%;font:14px ui-monospace,Menlo,monospace;color:#cfe;background:rgba(0,0,0,.8);border:2px solid #5ad05a;border-radius:6px;padding:8px;outline:none;-webkit-user-select:text;user-select:text}
 #atk{position:fixed;right:calc(env(safe-area-inset-right) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--m) + var(--sl) + 14px + var(--d)*.15);width:calc(var(--d)*.6);height:calc(var(--d)*.6);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;border:3px solid rgba(255,255,255,.45);touch-action:none;image-rendering:pixelated}
 #atk.on,#bld.on,#rem.on{background-color:rgba(255,255,255,.3)}
 #bld,#rem{position:fixed;width:calc(var(--d)*.42);height:calc(var(--d)*.42);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;border:3px solid rgba(255,255,255,.45);touch-action:none;image-rendering:pixelated}
@@ -112,6 +115,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <body>
 <canvas id="c"></canvas>
 <div id="top"><div id="hearts"></div><div id="mode"></div><div id="hud"></div></div>
+<div id="devbtn" data-act="dev">&gt;_</div><div id="dev"><input id="devin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="\help · \spawnufo · \spawn wood 20"></div>
 <div id="msg"></div>
 <div id="atk"></div>
 <div id="bld"></div>
@@ -740,10 +744,10 @@ function bfs(sx,sy,tx,ty){const Rr=20,W=2*Rr+1,ox=tx-Rr,oy=ty-Rr;if(Math.abs(sx-
 const SKEY=i=>'stoneage_save_'+i;
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,deepest,looted:[...looted],drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
- SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);inv=newInv();
+ SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
@@ -835,7 +839,8 @@ function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style
 // ---------- input ----------
 const keys={};let jx=0,jy=0,pd=null;
 const SLOTKEYS=['w0','w1','h0','h1','h2','h3'];
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='play'||mg){if(k==' ')e.preventDefault();return}
+addEventListener('keydown',e=>{if(e.target===$('devin')){if(e.key=='Enter'){runCmd(e.target.value);e.target.value=''}else if(e.key=='Escape')devToggle(false);return}
+ const k=e.key.toLowerCase();if(mode=='play'&&(k=='\\'||k=='`')){e.preventDefault();devToggle(true);return}keys[k]=1;if(mode!='play'||mg){if(k==' ')e.preventDefault();return}
  if(k=='e'||k=='i'){invOpen?closeInv():openInv(2)}else if(k=='escape')closeInv();
  else if(k=='b')setBuild(!build.on);else if(k=='r'&&build.on)buildRemove();
  else if(k>='1'&&k<='6'){act=act==SLOTKEYS[k-1]?'':SLOTKEYS[k-1];const x=activeItem();if(build.on&&x&&BUILD[x.id])build.item=x.id;renderHotbar()}else if(k==' '||k=='j'||k=='k')action();
@@ -878,6 +883,7 @@ function onAct(a,el,right){const i=+el.dataset.i;
  else if(a=='inv')openInv(2);
  else if(a=='slot'){const k=el.dataset.s;clickSlot(k,right);if(invOpen){const[l,j]=slotRef(k),x=held||l[j];showTip(`[data-s="${k}"]`,x&&x.id)}}
  else if(a=='out'){const r=craft&&craft.res;clickOut();showTip('[data-act=out]',held?held.id:r&&r.out)}
+ else if(a=='dev')devToggle()
  else if(a=='trash'){if(held){toast(`Trashed ${held.n>1?held.n+' ':''}${IT[held.id].n}`);held=null;renderInv()}else toast('Pick up an item, then tap the bin to trash it')}
  else if(a=='pal'){clickPalette(el.dataset.id);showTip(`[data-id="${el.dataset.id}"]`,el.dataset.id)}
  else if(a=='close')closeInv();
@@ -965,9 +971,24 @@ function drawDark(cx,cy){if(dark.width!=cv.width||dark.height!=cv.height){dark.w
 const ufoS=[mk(32,18,g=>{ell(g,'#bfe8ff',16,6,7,5);R(g,'#5ad05a',12,5,2,3);R(g,'#5ad05a',18,5,2,3);R(g,'#111',12,5,1,1);R(g,'#111',19,5,1,1);ell(g,'#9a9aa4',16,11,15,4);ell(g,'#c8ccd4',16,10,13,2);R(g,'#6e6e78',4,13,24,1);for(let x=6;x<28;x+=5)R(g,'#ffe14d',x,12,2,1)}),
  mk(32,22,g=>{for(let y=0;y<14;y++){const hw=Math.round(y*1.1);R(g,'#6e6e78',16-hw,8+y,hw*2+1,1)}R(g,'#9a9aa4',10,16,13,2);ell(g,'#bfe8ff',16,9,6,4);R(g,'#5ad05a',13,8,2,3);R(g,'#5ad05a',18,8,2,3);R(g,'#111',13,8,1,1);R(g,'#111',19,8,1,1);R(g,'#ff4a4a',2,20,2,2);R(g,'#ff4a4a',28,20,2,2);R(g,'#ffe14d',15,20,2,2)})];
 let ufo=null;
-function drawUfo(dt){if(lvl||mode!='play'){ufo=null;return}if(!ufo&&Math.random()<dt/420){const l=Math.random()<.5;ufo={t:0,l,y:VH*(.1+Math.random()*.35),k:Math.random()<.5?0:1,dy:(Math.random()-.5)*30}}
+let ufoIn=3600+Math.random()*3600;
+function drawUfo(dt){if(lvl||mode!='play'){ufo=null;return}if(!ufo&&!trans&&(ufoIn-=dt)<=0){ufoIn=3600+Math.random()*3600;const l=Math.random()<.5;ufo={t:0,l,y:VH*(.1+Math.random()*.35),k:Math.random()<.5?0:1,dy:(Math.random()-.5)*30}}
  if(!ufo)return;ufo.t+=dt;const q=ufo.t/2,im=ufoS[ufo.k],x=ufo.l?-40+q*(VW+80):VW+40-q*(VW+80),y=ufo.y+q*ufo.dy+Math.sin(ufo.t*6)*2;
  ctx.setTransform(S,0,0,S,0,0);ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(Math.round(x)-10,Math.round(y)+40,20,3);ctx.drawImage(im,Math.round(x)-16,Math.round(y));if(q>=1)ufo=null}
+function devToggle(on){const e=$('dev'),show=on??e.style.display!='block';e.style.display=show?'block':'none';if(show){for(const k in keys)keys[k]=0;$('devin').focus()}else $('devin').blur()}
+const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
+function runCmd(raw){let c=raw.trim();if(!c)return;if(!/^[\\/]/.test(c)){toast('Commands start with \\  — try \\help');return}c=c.slice(1).trim();const lc=c.toLowerCase(),ptx=Math.floor(pl.x/T),pty=Math.floor((pl.y-3)/T);
+ const surf=()=>{if(lvl){toast('Only works on the surface');return 0}return 1};
+ if(lc=='help'){toast('\\spawnufo · \\spawnpyramid · \\spawncave · \\spawn<item> [count]');toastT=5;return}
+ if(norm(lc)=='spawnufo'){if(!surf())return;ufo={t:0,l:Math.random()<.5,y:VH*(.1+Math.random()*.3),k:Math.random()<.5?0:1,dy:(Math.random()-.5)*30};devToggle(false);toast('UFO incoming');return}
+ if(norm(lc)=='spawncave'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x,y-1))return;setObj(x,y,14);setObj(x,y+1,0);burst(x*T+8,y*T+8,'#9a9aa4',8);devToggle(false);toast('Cave entrance spawned to the north');return}
+ if(norm(lc)=='spawnpyramid'){if(!surf())return;const x=ptx,y=pty-2;for(let yy=y-4;yy<=y+1;yy++)for(let xx=x-3;xx<=x+3;xx++)if(inb(xx,yy)&&!(xx==ptx&&yy==pty))setObj(xx,yy,0);
+  for(let yy=y-3;yy<=y;yy++)for(let xx=x-2;xx<=x+2;xx++)setObj(xx,yy,20);setObj(x,y,19);burst(x*T+8,y*T,'#e6c888',14);devToggle(false);toast('Pyramid spawned to the north');return}
+ if(lc.startsWith('spawn')){let q=c.slice(5).trim(),n=1;const m=q.match(/\s+(\d+)$/);if(m){n=Math.max(1,Math.min(999,+m[1]));q=q.slice(0,m.index)}q=norm(q);
+  const id=ITL.find(i=>norm(i)==q||norm(IT[i].n)==q);
+  if(!id){const near=ITL.filter(i=>norm(IT[i].n).includes(q)||norm(i).includes(q)).slice(0,4).map(i=>IT[i].n);toast(q?`No item "${q}"`+(near.length?` — try ${near.join(', ')}`:''):'Spawn what? e.g. \\spawn iron sword');toastT=4;return}
+  const left=addItem(id,n);if(left)dropItem(pl.x,pl.y+8,id,left);toast(`Spawned ${n} ${IT[id].n}`);changed();return}
+ toast(`Unknown command: \\${c}`)}
 function drawTrans(){if(!trans)return;const a=trans.t<.3?trans.t/.3:Math.max(0,1-(trans.t-.3)/.45);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.fillRect(0,0,cv.width,cv.height)}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1e3);last=now;if(trans){trans.t+=dt;if(!trans.d&&trans.t>=.3){trans.d=1;trans.fn()}if(trans.t>=.75)trans=null}
@@ -1013,7 +1034,7 @@ function frame(now){
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.game={get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.game={get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 })();
 </script>
