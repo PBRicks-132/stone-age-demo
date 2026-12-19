@@ -1290,8 +1290,8 @@ show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
 const myVer=(document.querySelector('.ver')||{}).textContent;
-function checkUpdate(){if(location.protocol=='file:'||mode=='play'&&!document.hidden&&0)return;fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/<div class="ver">([^<]+)<\/div>/);
- if(m&&myVer&&m[1]!=myVer){if(mode=='play')saveGame();location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})}
+function checkUpdate(){if(location.protocol=='file:')return;fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/<div class="ver">([^<]+)<\/div>/);
+ if(m&&myVer&&m[1]!=myVer&&sessionStorage.getItem('upd')!=m[1]){sessionStorage.setItem('upd',m[1]);if(mode=='play')saveGame();location.replace(location.pathname+'?v='+encodeURIComponent(m[1]))}}).catch(()=>{})}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 })();
 </script>
