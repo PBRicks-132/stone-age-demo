@@ -419,13 +419,20 @@ const BT=[null,[...dune,dune[0]],[...jungle,sand],[...snowT,iceSand]];
 const cactus=mk(16,32,g=>{ell(g,'rgba(0,0,0,.2)',8,29,5,2);R(g,'#2f6a2a',6,8,5,21);R(g,'#4a9a3a',7,8,3,21);R(g,'#6cbc54',7,9,1,18);ell(g,'#4a9a3a',8,8,2,2);
  R(g,'#2f6a2a',1,14,4,3);R(g,'#2f6a2a',1,9,3,6);R(g,'#4a9a3a',2,9,1,7);R(g,'#2f6a2a',11,17,4,3);R(g,'#2f6a2a',12,12,3,6);R(g,'#4a9a3a',13,12,1,7);
  [[6,12],[10,16],[6,20],[10,24],[2,10],[14,13]].forEach(([x,y])=>R(g,'#e8f0c0',x,y,1,1));R(g,'#f07ab0',8,5,2,2)});
-const jtree=mk(16,32,g=>{ell(g,'rgba(0,0,0,.25)',8,29,7,2);R(g,'#4a2a14',6,14,4,15);R(g,'#6a3e20',6,14,2,15);R(g,'#4a2a14',4,27,8,2);
- const CL=[[3,12,4,4],[13,12,4,4],[8,9,7,6],[4,5,4,4],[12,5,4,4],[8,2,5,3]];CL.forEach(([x,y,rx,ry])=>ell(g,'#0f2e12',x,y,rx,ry));CL.forEach(([x,y,rx,ry])=>ell(g,'#1f5a22',x,y,rx-1,ry-1));CL.forEach(([x,y,rx,ry])=>ell(g,'#2f7a2c',x-1,y-1,Math.max(1,rx-2),Math.max(1,ry-2)));
- [[3,15,7],[12,15,9],[9,14,5]].forEach(([x,y,h])=>{for(let k=0;k<h;k++)R(g,'#2a7a2a',x+(k%3==1?1:0),y+k,1,1)});[[5,4],[10,3],[6,9],[11,8]].forEach(([x,y])=>R(g,'#5aa848',x,y,2,1));R(g,'#e83a3a',12,10,1,1);R(g,'#ffcc33',4,11,1,1)});
+// rainforest trees: several shapes, heights and leaf tones so groves don't look stamped
+const mkJ=(seed,tall,tone)=>{const r=rng(seed),L=[['#0f2e12','#1f5a22','#2f7a2c','#5aa848'],['#0f3418','#1a6a2a','#2a8a38','#6ac058'],['#1a2e0f','#3a5a1a','#4f7a24','#8aac48']][tone];
+ return mk(16,32,g=>{const top=tall?0:5,tw=2+(r()*2|0);ell(g,'rgba(0,0,0,.25)',8,29,7,2);R(g,'#4a2a14',8-tw,14,tw*2,15);R(g,'#6a3e20',8-tw,14,tw,15);R(g,'#4a2a14',8-tw-2,27,tw*2+4,2);if(r()<.5)line(g,'#4a2a14',8,20,13,16,1);
+  const CL=[[8,top+8,6,5]];for(let i=0;i<9;i++)CL.push([8+(r()-.5)*9|0,top+3+r()*(11-top/3)|0,3+r()*3|0,3+r()*2|0]);CL.push([3,top+12,3,3],[13,top+12,3,3]);
+  CL.forEach(([x,y,rx,ry])=>ell(g,L[0],x,y,rx,ry));CL.forEach(([x,y,rx,ry])=>ell(g,L[1],x,y,rx-1,ry-1));CL.forEach(([x,y,rx,ry])=>ell(g,L[2],x-1,y-1,Math.max(1,rx-2),Math.max(1,ry-2)));
+  for(let i=0;i<3;i++){const x=2+r()*12|0,y=top+10+r()*6|0,h=4+r()*7|0;for(let k=0;k<h;k++)R(g,'#2a7a2a',x+(k%3==1?1:0),y+k,1,1)}
+  for(let i=0;i<5;i++)R(g,L[3],2+r()*11|0,top+2+r()*12|0,2,1);if(r()<.4)R(g,r()<.5?'#e83a3a':'#ffcc33',3+r()*10|0,top+6+r()*8|0,1,1)})};
+const JT=[];for(let i=0;i<6;i++){const t=mkJ(500+i*17,i%3!=2,i%3);JT.push(t,flip(t))}
+const bush=mk(16,32,g=>{ell(g,'rgba(0,0,0,.2)',8,29,6,2);ell(g,'#0f2e12',8,25,7,4);ell(g,'#1f5a22',8,25,6,3);ell(g,'#2f7a2c',7,24,4,2);R(g,'#5aa848',5,23,2,1);R(g,'#5aa848',10,24,2,1);line(g,'#2a7a2a',3,28,1,22,1);line(g,'#2a7a2a',13,28,15,21,1)});
 const pine=mk(16,32,g=>{ell(g,'rgba(0,0,0,.2)',8,29,6,2);R(g,'#4a2a14',7,22,3,7);
  for(let i=0;i<4;i++){const y=3+i*5,w=3+i*2;for(let k=0;k<6;k++){const ww=Math.round(w*k/5);R(g,'#1f4a2a',8-ww,y+k,ww*2+1,1)}R(g,'#2f6a3a',8-w+1,y+5,w,1);R(g,'#ffffff',8-Math.round(w*.5),y+1,Math.round(w*.6)+1,1);R(g,'#eef3f8',8-w,y+5,2,1);R(g,'#eef3f8',8+w-1,y+5,2,1)}
  R(g,'#ffffff',8,2,1,1)});
-const TREEB=[tree,cactus,jtree,pine];
+const TREEV=[[tree,flip(tree)],[cactus,flip(cactus)],JT,[pine,flip(pine)]],TREEB=TREEV.map(v=>v[0]);
+const treeSpr=(x,y)=>{const b=biomeAt(x,y),h=hash(x,y,7);if(b==2&&h<.2)return bush;const v=TREEV[b];return v[h*v.length|0]};
 const TILES=[...grass,sand,water,...caveFloor,caveTop,caveFace,sFloor,sTop,sFace]; // 6,7 cave floor · 8/9 cave wall · 10 sandstone floor · 11/12 sandstone wall
 const SOLIDT=t=>t==5||t==8||t==9||t==11||t==12;
 // ---------- items ----------
@@ -542,7 +549,7 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   const r=hash(wx,wy,SEED+3);t[i]=r<.75?0:r<.9||fbm(wx,wy,SEED+20,12)<.55?1:2+(r*1e3|0)%2;
   if(nearSpawn(wx,wy))continue;
   const r2=hash(wx,wy,SEED+9);
-  if(r2<(bb==2?.32:bb==1?.006:fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:bb==3?.04:.015))o[i]=1;            // forests (rainforest: dense, desert: the odd cactus)
+  if(r2<(bb==2?(()=>{const d=fbm(wx,wy,SEED+60,9)*.7+fbm(wx,wy,SEED+61,26)*.3;return d>.58?.55:d>.46?.3:d>.36?.12:.02})():bb==1?.006:fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:bb==3?.04:.015))o[i]=1;            // forests (rainforest: dense, desert: the odd cactus)
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
    const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.105?3:r3>.9?17:2}}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
@@ -1266,7 +1273,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
- for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==1?TREEB[biomeAt(x,y)]:o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]})}
+ for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
  const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
  for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:Math.round(o.x)-8,dy:Math.round(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
  if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
