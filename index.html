@@ -160,7 +160,8 @@ const tree=mk(16,32,g=>{R(g,'rgba(0,0,0,.22)',3,28,11,3);R(g,'#7a4a26',6,20,4,10
  ell(g,'#26562a',8,12,7,10);ell(g,'#35782f',7,10,6,8);ell(g,'#4f9a40',6,7,4,4);ell(g,'#7cc65a',5,5,2,2);R(g,'#1d4521',3,18,10,1)});
 const rock=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',2,12,13,3);ell(g,'#5c5c68',8,9,6,5);ell(g,'#8a8a96',7,8,5,4);ell(g,'#b4b4c0',5,6,2,1);R(g,'#4a4a55',9,11,4,1)});
 const ore=sp=>mk(16,16,g=>{g.drawImage(rock,0,0);sp.forEach(([c,x,y])=>R(g,c,x,y,2,1))});
-const copperOre=ore([['#f0903a',4,7],['#f0903a',9,6],['#c86a2a',6,10],['#f0903a',10,9],['#c86a2a',7,5]]);
+const nug=(g,d,m,h,x,y,w,ht)=>{R(g,d,x-1,y,w+2,ht);R(g,d,x,y-1,w,ht+2);R(g,m,x,y,w,ht);R(g,h,x,y,Math.max(1,w-1),1)};
+const copperOre=mk(16,16,g=>{g.drawImage(rock,0,0);ell(g,'#8a6a5a',8,9,5,3);[[4,6,3,2],[9,5,2,2],[6,10,3,2],[11,9,2,2]].forEach(([x,y,w,h])=>nug(g,'#6a3414','#e8822e','#ffc070',x,y,w,h));R(g,'#4aa890',8,8,1,1);R(g,'#4aa890',3,9,1,1);R(g,'#ffe0a0',5,6,1,1)});
 const ironOre=ore([['#ead0b0',4,7],['#b0604a',9,6],['#ead0b0',6,10],['#b0604a',10,9],['#ead0b0',7,5]]);
 const tableSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,2);R(g,'#5e3719',2,11,2,3);R(g,'#5e3719',12,11,2,3);R(g,'#8a5a32',1,9,14,3);R(g,'#b07a44',1,2,14,8);R(g,'#c99258',2,3,12,1);
  R(g,'#7a4a26',6,2,1,8);R(g,'#7a4a26',10,2,1,8);R(g,'#7a4a26',1,5,14,1);R(g,'#9a9aa4',3,7,2,1);R(g,'#9a9aa4',12,3,1,2);R(g,'#5e3719',8,6,1,2)});
@@ -179,7 +180,7 @@ const caveMouth=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);ell(g,'#5c5c68',8,
 const ladderDown=mk(16,16,g=>{ell(g,'#2e2621',8,9,7,6);ell(g,'#0c0a08',8,9,5,4);R(g,'#a0683a',5,3,1,9);R(g,'#a0683a',10,3,1,9);for(let y=4;y<12;y+=3)R(g,'#c99258',5,y,6,1);R(g,'rgba(0,0,0,.5)',5,10,6,3)});
 const ladderUp=mk(16,24,g=>{R(g,'rgba(255,240,200,.12)',3,0,10,22);R(g,'#7a4a26',3,0,2,22);R(g,'#7a4a26',11,0,2,22);for(let y=2;y<22;y+=4)R(g,'#c99258',3,y,10,1);R(g,'rgba(0,0,0,.3)',2,21,12,3)});
 const torchSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',6,14,5,2);R(g,'#7a4a26',7,6,2,9);R(g,'#5e3719',8,6,1,9);R(g,'#2a2a2a',6,5,4,2);ell(g,'#ff8a20',8,3,2,3);ell(g,'#ffd34d',8,4,1,2);R(g,'#fff6c0',8,4,1,1)});
-const coalOre=ore([['#151515',4,7],['#222',9,6],['#151515',6,10],['#222',10,9],['#151515',7,5],['#111',5,9]]);
+const coalOre=mk(16,16,g=>{g.drawImage(rock,0,0);ell(g,'#2a2a30',8,9,5,4);[[3,6,4,3],[9,5,3,2],[6,10,4,2],[11,9,2,2]].forEach(([x,y,w,h])=>nug(g,'#050507','#101014','#3a3e50',x,y,w,h));R(g,'#a0a8c0',4,6,1,1);R(g,'#a0a8c0',10,5,1,1);R(g,'#a0a8c0',7,10,1,1)});
 const PYR=7; // pyramid footprint is (2*PYR+1) tiles square, doorway in the middle of the south edge
 const pyrSpr=mk(240,240,g=>{const W=240,c=119.5,id=g.createImageData(W,W),D=id.data,rr=rng(77);
  const col={n:[232,204,140],w:[220,188,120],e:[168,136,76],s:[196,160,96]},SAND=[226,198,138];
@@ -450,7 +451,7 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   const r2=hash(wx,wy,SEED+9);
   if(r2<(fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:.015))o[i]=1;            // forests
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
-   const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.22?3:r3>.9?17:2}}
+   const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.14?3:r3>.9?17:2}}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
  const ent=(x,y)=>{if(x<0||y<0||x>=CS||y>=CS-1||t[y*CS+x]>=4||t[(y+1)*CS+x]>=4)return;o[y*CS+x]=14;o[(y+1)*CS+x]=0};
  if(hash(cx,cy,SEED+700)<.16)ent(2+hash(cx,cy,SEED+701)*28|0,2+hash(cx,cy,SEED+702)*26|0);
