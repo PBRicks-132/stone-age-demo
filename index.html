@@ -27,6 +27,7 @@ body:not(.playing) #atk,body:not(.playing) #hotbar,body:not(.playing) #top{displ
 #bld,#rem{position:fixed;width:calc(var(--d)*.42);height:calc(var(--d)*.42);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;border:3px solid rgba(255,255,255,.45);touch-action:none;image-rendering:pixelated}
 #bld{right:calc(env(safe-area-inset-right) + var(--m) + var(--d)*.09);bottom:calc(env(safe-area-inset-bottom) + var(--m) + var(--sl) + 24px + var(--d)*.75)}
 #rem{display:none;right:calc(env(safe-area-inset-right) + var(--m) + var(--d)*.68);bottom:calc(env(safe-area-inset-bottom) + var(--m) + var(--sl) + 14px + var(--d)*.24)}
+body.fishing #atk,body.fishing #bld,body.fishing #rem,body.fishing #hotbar{display:none!important}
 body.building #rem{display:block}body.building #bld{background-color:rgba(255,200,60,.45)}
 #bmsg{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);background:rgba(0,0,0,.6);padding:5px 10px;border-radius:6px;font:bold 12px monospace;white-space:nowrap;pointer-events:none}
 body.building #bmsg{display:block}
@@ -269,7 +270,7 @@ function drawA(g,t,k){const c=AC[k],d=AD[k],hl='rgba(255,255,255,.35)';
  if(t=='boots'){R(g,c,2,5,4,7);R(g,c,10,5,4,7);R(g,c,1,10,5,3);R(g,c,10,10,5,3);R(g,d,1,12,5,1);R(g,d,10,12,5,1);R(g,hl,3,6,1,3)}}
 for(const t in ARM)AM.forEach((m,k)=>item(m+'_'+t,AN[k]+' '+ARM[t].n,1,g=>drawA(g,t,k),{arm:t,tier:k,pts:ARM[t].pts[k],grp:'Armor',info:'Wear it in the matching armor slot of your inventory.'}));
 item('backpack','Backpack',1,g=>{R(g,'#5e3719',4,1,2,3);R(g,'#5e3719',10,1,2,3);R(g,'#8a5a32',3,3,10,11);R(g,'#6a4022',3,3,10,4);R(g,'#c9a070',7,6,2,2);R(g,'#6a4022',4,10,8,1);R(g,'#a0683a',4,4,2,1)},{grp:'Gear',info:'Wear it in the backpack slot for 15 extra inventory spaces. Taking it off drops everything inside it.'});
-item('rod','Fishing Rod',1,g=>{line(g,'#7a4a26',2,14,12,2,1);line(g,'#a0683a',3,14,13,2,1);line(g,'#e8dcc0',13,3,13,12,1);R(g,'#e05a4a',12,12,2,2)},{tool:'rod',grp:'Gear',info:'Face water and press the action button to cast. When the bobber dips and "!" appears, press again to reel in.'});
+item('rod','Fishing Rod',1,g=>{line(g,'#7a4a26',2,14,12,2,1);line(g,'#a0683a',3,14,13,2,1);line(g,'#e8dcc0',13,3,13,12,1);R(g,'#e05a4a',12,12,2,2)},{tool:'rod',grp:'Gear',info:'Face water and press the action button to cast. When a fish bites, hold the screen (or Space) to lift the green bar and keep the fish inside it until the meter fills.'});
 const FISH=[['minnow','Minnow',1,55,'#9ab0b8',4,2,'Tiny but easy to catch — a quick snack.'],['gar','Gar',2,28,'#7a9a5a',6,2,'Gars have been around for about 100 million years and can gulp air at the surface.'],
  ['sturgeon','Sturgeon',3,13,'#6a6e78',6,3,'Sturgeons date back roughly 200 million years, and some live for over 100 years.'],['coelacanth','Coelacanth',5,4,'#3a5a8a',6,3,'Thought extinct for 66 million years until a fisherman caught one off South Africa in 1938.']];
 FISH.forEach(([id,n,heal,wt,c,rx,ry,fact])=>item(id,n,16,g=>{ell(g,c,8,8,rx,ry);R(g,c,8-rx-2,8-ry,2,ry*2+1);R(g,'rgba(255,255,255,.35)',8-rx+2,8+ry-1,rx*2-3,1);R(g,'#111',8+rx-2,7,1,1);R(g,'rgba(0,0,0,.25)',7,8-ry-1,3,1);
@@ -344,7 +345,7 @@ const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>W
   if(solidAt(tx,ty)&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
 const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh))e.x+=dx;else e.bx=1;if(!hit(e.x,e.y+dy,hw,hh))e.y+=dy;else e.by=1};
 // ---------- game state ----------
-let build={on:false,item:null,cx:0,cy:0},fish=null;
+let build={on:false,item:null,cx:0,cy:0},fish=null,mg=null,mgHold=false;
 let mode='menu',sv=null,inv=null,act='w0',held=null,invOpen=false,craft=null,saveT=0,menuT=0,camX=0,camY=0;
 const newInv=()=>({w:[null,null],h:[null,null,null,null],m:Array(10).fill(null),a:Array(5).fill(null),b:Array(15).fill(null)}); // a: helmet,chest,legs,boots,backpack; b: backpack contents
 const pl={x:SX*T+8,y:SY*T+10,dir:0,fx:0,fy:1,t:0,mv:false,hp:10,max:10,inv:0,atk:0,acd:0,kx:0,ky:0,dead:0,lastHurt:99,rg:0};
@@ -443,12 +444,44 @@ function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick wood, s
 function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=UNBUILD[o];if(!id){toast('Only walls and crafting tables can be removed');return}
  setObj(tx,ty,0);burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
 // ---------- fishing ----------
-function castOrReel(){if(fish){if(fish.bite>0){const tot=FISH.reduce((a,f)=>a+f[3],0);let r=Math.random()*tot,id='minnow';for(const f of FISH)if((r-=f[3])<0){id=f[0];break}
-   const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+8,id,1);toast(`Caught a ${IT[id].n}!`);burst(fish.x,fish.y,'#cfe8ff',8)}else toast('Too early — reeled in nothing');fish=null;return}
+// bite -> screen flicker -> name banner -> reel minigame: hold to lift the green bar, keep the fish inside it until the meter fills
+const MGD=[{bh:.34,sp:2.2,hop:.3,dw:1.3},{bh:.28,sp:3,hop:.42,dw:1.05},{bh:.23,sp:3.8,hop:.55,dw:.8},{bh:.19,sp:4.8,hop:.7,dw:.6}];
+function startMG(){const tot=FISH.reduce((a,f)=>a+f[3],0);let r=Math.random()*tot,k=0;for(let i=0;i<FISH.length;i++)if((r-=FISH[i][3])<0){k=i;break}
+ const d=MGD[k];mg={id:FISH[k][0],k,d,ph:0,t:0,b:0,v:0,f:.5,ft:.5,ftt:0,p:.3};mgHold=false;document.body.classList.add('fishing')}
+function endMG(won){const id=mg.id;if(won){const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+8,id,1);toast(`Caught a ${IT[id].n}!`);if(fish)burst(fish.x,fish.y,'#cfe8ff',10)}
+ else toast(`The ${IT[id].n} got away…`);mg=null;fish=null;document.body.classList.remove('fishing')}
+function mgUpdate(dt){const m=mg;m.t+=dt;if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
+ if(m.ph==0){if(m.t>.9){m.ph=1;m.t=0}return}
+ if(m.ph==1){if(m.t>1.8){m.ph=2;m.t=0}return}
+ const d=m.d,hold=mgHold||keys[' ']||keys.j||keys.k||keys.w||keys.arrowup;
+ m.v+=(hold?2.6:-2.6)*dt;m.v=Math.max(-1.6,Math.min(1.6,m.v));m.b+=m.v*dt;
+ if(m.b<0){m.b=0;m.v=m.v<-.3?-m.v*.35:0}if(m.b>1-d.bh){m.b=1-d.bh;m.v=0}
+ if((m.ftt-=dt)<=0){m.ftt=.3+Math.random()*d.dw;m.ft=Math.max(.2,Math.min(.96,m.f+(Math.random()*2-1)*d.hop*(Math.random()<.25?1.6:1)))}
+ m.f+=(m.ft-m.f)*Math.min(1,dt*d.sp);
+ m.in=m.f>=m.b-.02&&m.f<=m.b+d.bh+.02;m.p+=m.in?(.2-.025*m.k)*dt:-(.16+.04*m.k)*dt;
+ if(m.p>=1)endMG(true);else if(m.p<=0)endMG(false)}
+function mgDraw(){const m=mg,g=ctx;g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=false;
+ const txt=(t,x,y,sz,c,al)=>{g.font=`bold ${sz}px ui-monospace,Menlo,monospace`;g.textAlign=al||'center';g.textBaseline='middle';g.fillStyle='#000';g.fillText(t,x+1,y+1);g.fillStyle=c;g.fillText(t,x,y)};
+ if(m.ph==0){const n=Math.floor(m.t/.09);if(n%2==0){g.fillStyle=n%4==0?'#fff':'#000';g.globalAlpha=.85;g.fillRect(0,0,VW,VH);g.globalAlpha=1}return}
+ if(m.ph==1){const bh=Math.min(96,VH*.3),y=Math.round(VH/2-bh/2),sl=Math.min(1,m.t/.25),w=Math.round(VW*sl);
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,VW,VH);R(g,'#1c140c',0,y-3,w,bh+6);R(g,'#e8c48a',0,y-3,w,2);R(g,'#e8c48a',0,y+bh+1,w,2);R(g,'#2a6aa8',0,y,w,bh);
+  if(sl>=1){const sc=Math.max(2,Math.floor(Math.min(bh*.9,VW*.4)/16)),iw=16*sc,ix=Math.round(VW*.3-iw/2+Math.sin(m.t*3)*3),iy=Math.round(y+bh/2-iw/2);g.drawImage(IT[m.id].c,ix,iy,iw,iw);
+   const tx=Math.round(VW*.62);txt(IT[m.id].n.toUpperCase(),tx,y+bh*.38,Math.max(10,Math.min(16,VW/18)),'#fff');txt('is on the line!',tx,y+bh*.62,Math.max(7,Math.min(10,VW/30)),'#ffe14d');
+   txt('★'.repeat(m.k+1)+'☆'.repeat(3-m.k),tx,y+bh*.84,8,'#ffd34d')}return}
+ // reel minigame
+ const H=Math.round(Math.min(160,VH*.5)),W=24,x=Math.round(VW/2-W/2-8),y=Math.round(VH/2-H/2),d=m.d;
+ g.fillStyle='rgba(0,0,0,.3)';g.fillRect(0,0,VW,VH);
+ R(g,'#5e3719',x-4,y-4,W+8+14,H+8);R(g,'#8a5a32',x-3,y-3,W+6+14,H+6);R(g,'#2a5a8a',x,y,W,H);
+ for(let i=0;i<H;i+=6)R(g,'#3070a8',x,y+i,W,2);
+ const by=Math.round(y+H-(m.b+d.bh)*H),bhp=Math.round(d.bh*H);g.globalAlpha=m.in?.85:.6;R(g,'#5ad05a',x+1,by,W-2,bhp);g.globalAlpha=1;R(g,'#9af09a',x+1,by,W-2,2);R(g,'#2f8a2f',x+1,by+bhp-2,W-2,2);
+ const fy=Math.round(y+H-m.f*H-8),jit=m.in?0:Math.round(Math.sin(m.t*40));g.drawImage(IT[m.id].c,x+W/2-8+jit,fy);
+ const px=x+W+4,ph=Math.round(H*m.p);R(g,'#1c140c',px,y,8,H);R(g,m.p>.66?'#5ad05a':m.p>.33?'#ffd34d':'#e2603b',px+1,y+H-ph,6,ph);
+ txt(IT[m.id].n,x+W/2+7,y-14,9,'#fff');txt('Hold to lift the bar',x+W/2+7,y+H+14,7,'#ffe9c0')}
+function castOrReel(){if(fish){if(!mg){toast('Reeled in');fish=null}return}
  const[ux,uy]=DV[pl.dir],tx0=Math.floor(pl.x/T),ty0=Math.floor((pl.y-4)/T);
  for(let d=1;d<=4;d++){const tx=tx0+ux*d,ty=ty0+uy*d;if(tileAt(tx,ty)==5){fish={x:tx*T+8,y:ty*T+8,wait:2+Math.random()*4,bite:0,t:0};return}if(solidAt(tx,ty))break}
  toast('Face water to fish')}
-function action(){if(mode!='play'||pl.dead||invOpen)return;
+function action(){if(mode!='play'||pl.dead||invOpen||mg)return;
  if(build.on){buildPlace();return}
  const ft=frontTile(12);if(objAt(...ft)==5){openInv(3,ft);return}
  const s=activeItem(),it=s&&IT[s.id];
@@ -506,7 +539,7 @@ function startGame(slot,d,gmode){if(invOpen)closeInv();
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
  Object.assign(pl,{x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
  drops.length=0;if(d&&d.drops)drops.push(...d.drops.map(o=>({...o,t:1})));
- resetWorld();mode='play';build.on=false;build.item=null;fish=null;document.body.classList.remove('building');heartsHP=-1;hearts();$('mode').textContent=sv.mode=='creative'?'CREATIVE':'';$('msg').style.display='none';
+ resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();$('mode').textContent=sv.mode=='creative'?'CREATIVE':'';$('msg').style.display='none';
  document.body.classList.add('playing');$('ui').style.display='none';renderHotbar();saveGame()}
 function quitToMenu(){closeInv();setBuild(false);saveGame();mode='menu';sv=null;SEED=1337;mods={};resetWorld();drops.length=0;document.body.classList.remove('playing');$('ui').style.display='flex';show('title')}
 addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
@@ -534,7 +567,7 @@ function libList(){const b=$('libbody');
 function libDetail(){const b=$('libbody');let left,rows,fact;
  const FR={minnow:['5–10 cm','a few grams'],gar:['up to 3 m','up to 150 kg'],sturgeon:['up to 3 m+','up to 800 kg'],coelacanth:['about 2 m','about 90 kg']};
  if(libTab=='creatures'&&FR[libSel]){const f=FISH.find(q=>q[0]==libSel),it=IT[libSel],tot=FISH.reduce((a,q)=>a+q[3],0);
-  rows=[['Habitat','Lakes and ponds'],['Real size',FR[libSel].join(' · ')],['Catch chance',`${Math.round(f[3]/tot*100)}% of bites`],['How to catch','Craft a fishing rod, face water within 4 tiles and press the action button. Reel in when "!" appears.'],['Heals',hearts$(f[2])+' when eaten'],['Stack',`up to ${it.st}`]];
+  rows=[['Habitat','Lakes and ponds'],['Real size',FR[libSel].join(' · ')],['Catch chance',`${Math.round(f[3]/tot*100)}% of bites`],['How to catch','Cast a fishing rod into water within 4 tiles. When it bites, keep it inside the green bar until the meter fills.'],['Difficulty','★'.repeat(FISH.indexOf(f)+1)+'☆'.repeat(3-FISH.indexOf(f))],['Heals',hearts$(f[2])+' when eaten'],['Stack',`up to ${it.st}`]];
   b.innerHTML=`<div class="dd"><div class="l"><canvas id="anim"></canvas><p class="fact">${f[7]}</p></div><div class="r"><h2>${f[1]}</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div></div>`;
   const c=$('anim'),dpr=devicePixelRatio||1,W=96,H=64,k=Math.max(1,Math.floor(c.parentNode.clientWidth*dpr/W));c.width=W*k;c.height=H*k;c.style.width=W*k/dpr+'px';
   const im=new Image();im.src=it.url;la={fish:im,g:c.getContext('2d'),x:W/2,y:H/2,dir:1,t:0,k,W,H};return}
@@ -569,7 +602,7 @@ function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style
 // ---------- input ----------
 const keys={};let jx=0,jy=0,pd=null;
 const SLOTKEYS=['w0','w1','h0','h1','h2','h3'];
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='play')return;
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='play'||mg){if(k==' ')e.preventDefault();return}
  if(k=='e'||k=='i'){invOpen?closeInv():openInv(2)}else if(k=='escape')closeInv();
  else if(k=='b')setBuild(!build.on);else if(k=='r'&&build.on)buildRemove();
  else if(k>='1'&&k<='6'){act=SLOTKEYS[k-1];const x=activeItem();if(build.on&&x&&BUILD[x.id])build.item=x.id;renderHotbar()}else if(k==' '||k=='j'||k=='k')action();
@@ -577,7 +610,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='p
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 // swipe: touch in the lower-left zone (left half, bottom 2/3) and drag; the drag direction steers (anchor trails the finger)
 let sw=null;
-cv.addEventListener('pointerdown',e=>{if(mode!='play'||invOpen||sw||e.clientX>innerWidth/2||e.clientY<innerHeight/3)return;sw={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{if(mode!='play'||invOpen||sw||mg||e.clientX>innerWidth/2||e.clientY<innerHeight/3)return;sw={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;let dx=e.clientX-sw.x,dy=e.clientY-sw.y;const m=Math.hypot(dx,dy),dpr=devicePixelRatio||1,R=dpr>=2?7/25.4*445/dpr:28;
  if(m>R){sw.x+=dx*(1-R/m);sw.y+=dy*(1-R/m);dx*=R/m;dy*=R/m}if(m<6){jx=jy=0;return}jx=dx/R;jy=dy/R});
 const rel=e=>{if(sw&&e.pointerId===sw.id){sw=null;jx=jy=0}};
@@ -591,6 +624,7 @@ for(const[id,fn,ic]of[['bld',()=>setBuild(!build.on),hammer],['rem',()=>buildRem
 // taps on UI: fire on pointerup if the finger didn't move (so lists can scroll)
 document.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,b:e.button};moveHeld(e)});
 document.addEventListener('pointermove',moveHeld);
+addEventListener('pointerdown',e=>{if(mg){mgHold=true;e.preventDefault()}});['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{mgHold=false}));
 document.addEventListener('pointerup',e=>{if(!pd||Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>12){pd=null;return}const b=pd.b;pd=null;
  if(e.target===cv&&mode=='play'&&!invOpen){const dpr=devicePixelRatio||1,wx=e.clientX*dpr/S+camX,wy=e.clientY*dpr/S+camY,tx=Math.floor(wx/T),ty=Math.floor(wy/T);
   if(objAt(tx,ty)==5&&Math.hypot(tx*T+8-pl.x,ty*T+8-pl.y)<44)openInv(3,[tx,ty]);return}
@@ -648,7 +682,7 @@ function update(dt){
    const R0=buildR(),bx=build.cx-pl.x,by=build.cy-(pl.y-4),bm=Math.hypot(bx,by);if(bm>R0){build.cx=pl.x+bx/bm*R0;build.cy=pl.y-4+by/bm*R0}
    if(bm>4)pl.dir=Math.abs(bx)>Math.abs(by)?(bx<0?2:3):(by<0?1:0);m=0}
   if(fish&&m>.15){fish=null;toast('Reeled in')}
-  if(fish){fish.t+=dt;if(fish.bite>0){if((fish.bite-=dt)<=0){fish=null;toast('It got away…')}}else if((fish.wait-=dt)<=0){fish.bite=.9;burst(fish.x,fish.y,'#cfe8ff',5)}}
+  if(fish&&!mg){fish.t+=dt;if((fish.wait-=dt)<=0){fish.bite=1;burst(fish.x,fish.y,'#cfe8ff',5);startMG()}}
   pl.mv=m>.15;
   if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
   knock(pl,dt,4,4);
@@ -677,7 +711,7 @@ function update(dt){
   if(o.t>.4&&dist<10){const left=addItem(o.id,o.n);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;if(p.t<=0)parts.splice(i,1)}}
 function frame(now){
- const dt=Math.min(.05,(now-last)/1e3);last=now;if(!invOpen||build.on)update(dt);drawLA(dt);
+ const dt=Math.min(.05,(now-last)/1e3);last=now;if(mg&&mode=='play')mgUpdate(dt);else if(!invOpen||build.on)update(dt);drawLA(dt);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=false;
  let fx=pl.x,fy=pl.y;if(mode!='play'){menuT+=dt;fx=SX*T+menuT*10;fy=SY*T+Math.sin(menuT*.05)*120}
@@ -712,9 +746,10 @@ function frame(now){
   if(ok){ctx.globalAlpha=.5;ctx.drawImage(OBJIMG[BUILD[build.item]],tx*T,ty*T+OBJDY[BUILD[build.item]]);ctx.globalAlpha=1}
   ctx.fillStyle=c;ctx.fillRect(tx*T,ty*T,16,1);ctx.fillRect(tx*T,ty*T+15,16,1);ctx.fillRect(tx*T,ty*T,1,16);ctx.fillRect(tx*T+15,ty*T,1,16)}
  for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2);R(ctx,p.c,Math.round(p.x),Math.round(p.y),2,2)}ctx.globalAlpha=1;
+ if(mg&&mode=='play')mgDraw();
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.game={pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,get fish(){return fish},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.game={pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 })();
 </script>
