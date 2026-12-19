@@ -282,8 +282,10 @@ const filterSpr=w=>mk(16,16,g=>{ell(g,'rgba(0,0,0,.25)',8,15,6,1);R(g,'#5a3519',
  R(g,'#3a3a44',3,5,10,1);R(g,'#3a3a44',3,11,10,1);R(g,'#2a1a0c',6,6,4,4);R(g,w?'#4aa0e0':'#3a2a1a',6,6,4,1);R(g,'#d8c08a',6,7,4,1);R(g,'#1a1a1a',6,8,4,1);R(g,'#a08a60',6,9,4,1);
  R(g,'#6e6e78',12,12,3,1);R(g,'#6e6e78',14,13,1,1);if(w){R(g,'#4aa0e0',4,2,8,1);R(g,'#9ad8ff',5,2,2,1);R(g,'#7ac0f0',14,14,1,1)}});
 const FILT0=filterSpr(0),FILT1=filterSpr(1);
-const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr,pyrSpr,nada,SPK[0],dartSpr,dartSpr,plateSpr,plateDown,goldChest,goldOpen,dartSpr,dartSpr,CF[0],CFOUT,FP[0],FILT0],
- OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-2,-2],OBJDX={19:-PYR*16,14:-CAV*16},FLAT={15:1,21:1,24:1,25:1};
+const TG=[0,1,2].map(k=>mk(16,16,g=>{const r=rng(40),C=['#2f6a22','#3f8a2a','#4f9a34','#62ae40','#7cc65a'];for(let i=0;i<24;i++){const x=Math.max(0,Math.min(15,8+(r()+r()-1)*9|0)),h=(6+r()*9)*(1-Math.abs(x-8)/14)|0,c=C[Math.min(4,(r()*3|0)+(h>10?2:0))],sw=[0,1,-1][(k+i)%3];
+ for(let j=0;j<h;j++)R(g,c,x+Math.round(sw*j/h),15-j,1,1);if(r()<.15)R(g,'#d8c070',x+sw,15-h,1,2)}}));
+const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr,pyrSpr,nada,SPK[0],dartSpr,dartSpr,plateSpr,plateDown,goldChest,goldOpen,dartSpr,dartSpr,CF[0],CFOUT,FP[0],FILT0,TG[0]],
+ OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-2,-2,0],OBJDX={19:-PYR*16,14:-CAV*16},FLAT={15:1,21:1,24:1,25:1};
 const DARTV={22:[1,0],23:[-1,0],28:[0,1],29:[0,-1]};
 const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13,torch:18,campfire:30,fireplace:32,filter:33},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest',18:'torch',32:'fireplace',33:'filter'};
 const CONN=new Set([6,7,8,9,10,11,12]),RAIL='#b07a44',RAILD='#8a5a32';
@@ -302,7 +304,7 @@ const conn=(x,y)=>CONN.has(objAt(x,y));
 const vert=(x,y)=>(conn(x,y-1)||conn(x,y+1))&&!(conn(x-1,y)||conn(x+1,y));
 function objSpr(o,x,y){if(o==8)return FEN[(conn(x,y-1)?1:0)|(conn(x+1,y)?2:0)|(conn(x,y+1)?4:0)|(conn(x-1,y)?8:0)];
  if(o>=9&&o<=12&&vert(x,y))return[gateV,gateVOpen,doorV,doorVOpen][o-9];return OBJIMG[o]}
-const OPEN={9:10,10:9,11:12,12:11},PASS={10:1,12:1,14:1,15:1,16:1,18:1,19:1,21:1,24:1,25:1}; // gates & doors toggle; open ones can be walked through
+const OPEN={9:10,10:9,11:12,12:11},PASS={34:1,10:1,12:1,14:1,15:1,16:1,18:1,19:1,21:1,24:1,25:1}; // gates & doors toggle; open ones can be walked through
 // player: dirs 0 down,1 up,2 left,3 right; frames 0 idle,1,2 walk
 const SK='#e2a373',HR='#45280f',TU='#b5702f',FU='#ecd09a',DK='#2a1a0e',WD='#7a4a26';
 function man(g,d,f){const l=f==1?-1:0,r=f==2?-1:0;
@@ -407,6 +409,10 @@ const sFloor=mk(16,16,g=>{R(g,'#c8a868',0,0,16,16);R(g,'#b8985a',0,7,16,1);R(g,'
 const sTop=mk(16,16,g=>{R(g,'#4a3a26',0,0,16,16);for(let i=0;i<5;i++)R(g,'#5a4630',rnd()*14|0,rnd()*14|0,2,1)});
 const sFace=mk(16,16,g=>{R(g,'#b08848',0,0,16,16);R(g,'#c89a58',0,0,16,2);R(g,'#8a6a36',0,7,16,1);R(g,'#8a6a36',0,14,16,2);R(g,'#8a6a36',5,2,1,5);R(g,'#8a6a36',11,8,1,6);R(g,'#d8aa68',1,2,3,1)});
 // biomes: 0 temperate · 1 desert · 2 rainforest · 3 snow. Same tile ids, different art at bake time
+const FLW=(()=>{const P=[['#ff7ab0','#ffd0e4'],['#e83a3a','#ff9a9a'],['#ffe14d','#fff6b0'],['#ffffff','#f0f0ff'],['#b04ad0','#e0a8f0'],['#ff9a3a','#ffd0a0'],['#5a8ae8','#b8d0ff']],out=[];
+ P.forEach(([c,l],k)=>{out.push(mk(16,16,g=>{const r=rng(80+k);const n=1+(r()*3|0);for(let i=0;i<n;i++){const x=3+r()*10|0,y=3+r()*9|0;R(g,'#3f7a2a',x,y+1,1,2);R(g,c,x-1,y,3,1);R(g,c,x,y-1,1,3);R(g,i?'#e08a20':'#ffe14d',x,y,1,1);R(g,l,x-1,y-1,1,1)}}));
+  out.push(mk(16,16,g=>{const r=rng(120+k);for(let i=0;i<2;i++){const x=4+r()*8|0,y=5+r()*7|0;R(g,'#3f7a2a',x,y+2,1,3);R(g,'#3f7a2a',x+1,y+3,1,1);R(g,c,x-1,y,3,2);R(g,l,x-1,y,1,1);R(g,c,x,y-1,1,1)}}))});return out})();
+const LEAF=['#c8a030','#d07a2a','#a8542a','#8a9a3a','#6a8a2a'];
 const dune=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#e6c27a',0,0,16,16);for(let i=0;i<3;i++){const y=2+rnd()*12|0,x=rnd()*8|0;R(g,'#d4ac62',x,y,6+rnd()*4|0,1);R(g,'#f2d696',x+1,y-1,4,1)}
  if(v==2){R(g,'#8a7a5a',5+rnd()*6|0,5+rnd()*6|0,2,1)}if(v==3){const x=4+rnd()*8|0,y=6+rnd()*6|0;R(g,'#a08a4a',x,y,1,2);R(g,'#a08a4a',x+2,y-1,1,3);R(g,'#b8a05a',x-1,y,1,1)}}));
 const jungle=[0,1,2,3].map(v=>mk(16,16,g=>{R(g,'#3f8a2e',0,0,16,16);for(let i=0;i<11;i++)R(g,rnd()<.5?'#337a26':'#52a03a',rnd()*15|0,rnd()*15|0,rnd()<.5?1:2,1);
@@ -567,6 +573,8 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   if(r2<(bb==2?(()=>{const d=fbm(wx,wy,SEED+60,9)*.7+fbm(wx,wy,SEED+61,26)*.3;return d>.58?.55:d>.46?.3:d>.36?.12:.02})():bb==1?.006:fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:bb==3?.04:.015))o[i]=1;            // forests (rainforest: dense, desert: the odd cactus)
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
    const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.105?3:r3>.9?17:2}}
+ // tall grass meadows on open grass (temperate and rainforest)
+ for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const i=y*CS+x,wx=cx*CS+x,wy=cy*CS+y;if(o[i]||t[i]>3||bm[i]==1||bm[i]==3||nearSpawn(wx,wy))continue;const m=fbm(wx,wy,SEED+70,10);if(m>.6&&hash(wx,wy,SEED+71)<(m-.6)*3.2)o[i]=34}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
  const ent=(x,y)=>{if(x<CAV+1||y<2*CAV+1||x>=CS-CAV-1||y>=CS-1)return;for(let yy=y-2*CAV;yy<=y+1;yy++)for(let xx=x-CAV;xx<=x+CAV;xx++)if(t[yy*CS+xx]>=4)return;
   for(let yy=y-2*CAV-1;yy<=y+1;yy++)for(let xx=x-CAV-1;xx<=x+CAV+1;xx++)o[yy*CS+xx]=0;for(let yy=y-2*CAV;yy<=y;yy++)for(let xx=x-CAV;xx<=x+CAV;xx++)o[yy*CS+xx]=20;o[y*CS+x]=14};
@@ -664,7 +672,11 @@ function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeIn
 function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBuild(false);fish=null;lvl=0;cave=null;mods=wmods;resetWorld();drops.length=0;drops.push(...wdrops);wdrops=[];pl.x=caveRet.x;pl.y=caveRet.y;pl.dir=0;pl.kx=pl.ky=0;modeLabel()};
  if(now)f();else if(!trans)trans={t:0,fn:f}}
 function checkPortal(){const tx=Math.floor(pl.x/T),ty=Math.floor((pl.y-3)/T),o=objAt(tx,ty);if(o==19&&!lvl)goPyr(tx,ty);else if(o==14&&!lvl)goCave(1,tx,ty);else if(o==15&&lvl)goCave(lvl+1);else if(o==16&&lvl)leaveCave()}
-function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x],b=c.b?c.b[y*CS+x]:0;g.drawImage(v<5&&b?BT[b][v]:TILES[v],x*T,y*T);if(v==5&&b==3)R(g,'rgba(230,245,255,.28)',x*T,y*T,16,16);
+function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x],b=c.b?c.b[y*CS+x]:0,wx=c.cx*CS+x,wy=c.cy*CS+y;
+  if(!lvl&&!b&&v>=2&&v<=3){g.drawImage(TILES[0],x*T,y*T);g.drawImage(FLW[hash(wx,wy,SEED+31)*FLW.length|0],x*T,y*T)}else g.drawImage(v<5&&b?BT[b][v]:TILES[v],x*T,y*T);
+  // fallen leaves on grass near trees
+  if(!lvl&&v<4&&(b==0||b==2)){let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<CS&&yy<CS&&c.o[yy*CS+xx]==1)n++}
+   if(n){const k=2+n*2;for(let i=0;i<k;i++){const h=hash(wx*7+i,wy,SEED+32),lx=h*14|0,ly=hash(wx,wy*7+i,SEED+33)*14|0,col=LEAF[hash(wx+i,wy-i,SEED+34)*(b==2?2:5)+(b==2?3:0)|0];R(g,col,x*T+lx,y*T+ly,2,1);if(h<.4)R(g,col,x*T+lx+1,y*T+ly+1,1,1)}}}if(v==5&&b==3)R(g,'rgba(230,245,255,.28)',x*T,y*T,16,16);
  if(v==5&&(lvl?(y?c.t[(y-1)*CS+x]:8)!=5:y?c.t[(y-1)*CS+x]!=5:(chunks.get(c.k-NC)?chunks.get(c.k-NC).t[(CS-1)*CS+x]!=5:height(c.cx*CS+x,c.cy*CS+y-1)>=.3)))R(g,lvl?'#8ab8d8':'#cfe8ff',x*T,y*T,16,1)}})}
 const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
 const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
@@ -764,7 +776,7 @@ function showTip(sel,id){const t=$('tip');const el=id&&$('inv').querySelector(se
  const r=el.getBoundingClientRect();t.textContent=IT[id].n;t.style.left=(r.left+r.width/2)+'px';t.style.top=(r.bottom+3)+'px';t.style.display='block'}
 function moveHeld(e){if(invOpen){const h=$('held');h.style.left=e.clientX+'px';h.style.top=e.clientY+'px'}}
 // ---------- combat & gathering ----------
-const OBJ={1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
+const OBJ={34:{n:'grass',hp:1,c:'#62ae40',drop:[],grass:1},1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
 function dropItem(x,y,id,n){drops.push({x:x+(Math.random()*8-4),y:y+(Math.random()*6-3),id,n,t:0})}
 function frontTile(d){const[ux,uy]=DV[pl.dir];return[Math.floor((pl.x+ux*d)/T),Math.floor((pl.y-4+uy*d)/T)]}
 // ---------- build mode: player stands still, joystick moves a cursor up to half a portrait screen-width away ----------
@@ -915,7 +927,8 @@ function castOrReel(){if(fish){if(!mg){toast('Reeled in');fish=null}return}
  const[ux,uy]=DV[pl.dir],tx0=Math.floor(pl.x/T),ty0=Math.floor((pl.y-4)/T);
  for(let d=1;d<=4;d++){const tx=tx0+ux*d,ty=ty0+uy*d;if(tileAt(tx,ty)==5){wearAct();fish={x:tx*T+8,y:ty*T+8,wait:2+Math.random()*4,bite:0,t:0};return}if(solidAt(tx,ty))break}
  toast('Face water to fish')}
-function action(){if(mode!='play'||pl.dead||invOpen||mg)return;
+let autoSwing=false;
+function action(){autoSwing=false;if(mode!='play'||pl.dead||invOpen||mg)return;
  if(build.on){buildPlace();return}
  const ft=frontTile(12);if(useObj(...ft))return;
  const s=activeItem(),it=s&&IT[s.id];
@@ -940,11 +953,11 @@ function hurtDino(d,dmg,ux,uy){const s=d.s;d.hp-=dmg;d.hurt=.15;d.bar=3;d.kx=ux*
  else if(s.diet=='H'){d.st=1;d.ft=5}else d.st=2}
 const AXP=[2,3,4,6],PKP=[3,4,6,12]; // per-hit power: tree hp 10 (hand 1 = 10 hits), rock 24 / copper 36 / iron 48
 function melee(w){const st=w?WT[w.wp]:HAND,dmg=w?st.dmg+w.tier:1,[ux,uy]=DV[pl.dir],ax=pl.x+ux*st.reach*.8,ay=pl.y-5+uy*st.reach*.8;
- pl.acd=st.cd;pl.atk=.22;let any=0;
+ pl.acd=st.cd;pl.atk=.22;autoSwing=true;let any=0;
  for(const d of dinos.slice())if(Math.hypot(ax-d.x,ay-(d.y-d.s.h*.35))<d.s.hw+st.reach*.75){hurtDino(d,dmg,ux,uy);any=1}
  if(any){if(w)wearAct();return}
  for(const dd of[8,14]){const[tx,ty]=frontTile(dd),o=objAt(tx,ty),O=OBJ[o];if(!O)continue;
-  let p=1;if(o==1)p=w&&w.wp=='axe'?AXP[w.tier]:1;
+  let p=1;if(O.grass)p=1;else if(o==1)p=w&&w.wp=='axe'?AXP[w.tier]:1;
   else{if(!w||w.wp!='pickaxe'){toast('You need a pickaxe to mine rock');return}if(w.tier<O.need){toast(`Needs a ${MN[O.need].toLowerCase()} pickaxe or better`);return}p=PKP[w.tier]}
   if(w)wearAct();const key=tx+','+ty,hp=(objHp.has(key)?objHp.get(key):O.hp)-p;burst(tx*T+8,ty*T+8,O.c,5);pl.shake={key,t:.12};
   if(hp<=0){objHp.delete(key);setObj(tx,ty,0);O.drop.forEach(([id,n])=>dropItem(tx*T+8,ty*T+12,id,n))}else objHp.set(key,hp);return}}
@@ -955,7 +968,7 @@ function fire(w){const st=WT[w.wp],ref=creative()?null:findStack(ammoPred(w));
  const dmg=w.wp=='atlatl'?WT.spear.dmg+IT[ammo].tier+2+w.tier:w.wp=='bow'?2+w.tier:2;
  if(ref)take1(ref);wearAct();
  const[ux,uy]=aimDir(st.range);pl.dir=Math.abs(ux)>Math.abs(uy)?(ux<0?2:3):(uy<0?1:0);
- projs.push({x:pl.x,y:pl.y-6,vx:ux*st.spd,vy:uy*st.spd,life:st.range/st.spd,dmg,id:ammo,kind:w.wp});pl.acd=st.cd;pl.atk=.12}
+ projs.push({x:pl.x,y:pl.y-6,vx:ux*st.spd,vy:uy*st.spd,life:st.range/st.spd,dmg,id:ammo,kind:w.wp});pl.acd=st.cd;pl.atk=.12;autoSwing=true}
 function hurtPl(d){if(pl.inv>0||pl.dead||creative())return;for(let i=0;i<4;i++)wear(inv.a,i);pl.hp=Math.max(0,pl.hp-d.s.dmg*(1-.04*armorPts()));pl.inv=.9;pl.lastHurt=0;
  const dx=pl.x-d.x,dy=pl.y-d.y,m=Math.hypot(dx,dy)||1;pl.kx=dx/m*140;pl.ky=dy/m*140;hearts();
  if(pl.hp<=.01){pl.dead=2.5;burst(pl.x,pl.y-6,'#e2a373',16);$('msg').textContent=`Killed by ${/^[AEIOU]/.test(d.s.n)?'an':'a'} ${d.s.n}`;$('msg').style.display='block'}}
@@ -1192,6 +1205,7 @@ function update(dt){
   pl.mv=m>.15;
   if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
   knock(pl,dt,4,4);if(!trans)checkPortal();trapUpdate(dt);
+  if(autoSwing&&pl.acd<=0&&!build.on&&(atkEl.classList.contains('on')||keys[' ']||keys.j||keys.k))action(); // holding the button keeps chopping / mining / firing
   for(const k in fires){const f=fires[k];if((f.z||0)!=lvl)continue;if((f.left-=dt)<=0){delete fires[k];const[x,y]=k.split(',').map(Number);if(objAt(x,y)==30)setObj(x,y,31)}}
   for(const k in filt){const f=filt[k];if(f.raw>0){if((f.t+=dt)>=30){f.t=0;f.raw--;f.clean++}}else f.t=0}
   if(pl.poison>0&&(pl.pt=(pl.pt||0)+dt)>1.2){pl.pt=0;pl.poison--;if(!creative()){pl.hp=Math.max(0,pl.hp-1);hearts();burst(pl.x,pl.y-8,'#5ad05a',5);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent='Poisoned by a dart trap';$('msg').style.display='block'}}}
@@ -1289,7 +1303,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
- for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
+ for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==34?TG[(nowT*2.2+x*.37+y*.13)%3|0]:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1||o==34?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
  const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
  for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:Math.round(o.x)-8,dy:Math.round(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
  if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
