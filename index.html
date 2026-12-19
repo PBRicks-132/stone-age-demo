@@ -1187,6 +1187,7 @@ const resizeSoon=()=>{resize();[60,250,600,1200].forEach(t=>setTimeout(resize,t)
 if(window.visualViewport)visualViewport.addEventListener('resize',resizeSoon);
 resize();
 // ---------- loop ----------
+let camF=null;const rp=v=>Math.round(v*S)/S; // round to a device pixel
 const SEQ=[1,0,2,0],SPD=44;let last=performance.now(),hudT='';
 function update(dt){
  if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
@@ -1203,7 +1204,9 @@ function update(dt){
   if(fish&&m>.15){fish=null;toast('Reeled in')}
   if(fish&&!mg){fish.t+=dt;if((fish.wait-=dt)<=0){fish.bite=1;burst(fish.x,fish.y,'#cfe8ff',5);startMG()}}
   pl.mv=m>.15;
-  if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
+  {const k=1-Math.exp(-dt*16);pl.svx=(pl.svx||0)+((pl.mv?ix*SPD:0)-(pl.svx||0))*k;pl.svy=(pl.svy||0)+((pl.mv?iy*SPD:0)-(pl.svy||0))*k;
+   if(Math.abs(pl.svx)+Math.abs(pl.svy)>.4)move(pl,pl.svx*dt,pl.svy*dt,4,4);else pl.svx=pl.svy=0}
+  if(pl.mv){pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
   knock(pl,dt,4,4);if(!trans)checkPortal();trapUpdate(dt);
   if(autoSwing&&pl.acd<=0&&!build.on&&(atkEl.classList.contains('on')||keys[' ']||keys.j||keys.k))action(); // holding the button keeps chopping / mining / firing
   for(const k in fires){const f=fires[k];if((f.z||0)!=lvl)continue;if((f.left-=dt)<=0){delete fires[k];const[x,y]=k.split(',').map(Number);if(objAt(x,y)==30)setObj(x,y,31)}}
@@ -1294,24 +1297,25 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=false;
  let fx=pl.x,fy=pl.y;if(mode!='play'){menuT+=dt;fx=SX*T+menuT*10;fy=SY*T+Math.sin(menuT*.05)*120}
- const cx=Math.max(0,Math.min(WPX-Math.ceil(VW),Math.round(fx-VW/2))),cy=Math.max(0,Math.min(WPX-Math.ceil(VH),Math.round(fy-VH/2)));camX=cx;camY=cy;
+ {const tx=fx-VW/2,ty=fy-VH/2;if(!camF||Math.abs(tx-camF.x)>VW||Math.abs(ty-camF.y)>VH||mode!='play')camF={x:tx,y:ty};else{const k=1-Math.exp(-dt*12);camF.x+=(tx-camF.x)*k;camF.y+=(ty-camF.y)*k}}
+ const cx=Math.max(0,Math.min(WPX-Math.ceil(VW),rp(camF.x))),cy=Math.max(0,Math.min(WPX-Math.ceil(VH),rp(camF.y)));camX=cx;camY=cy;
  ctx.translate(-cx,-cy);
  // chunks in view (+1 ring kept/preloaded), bake at most one off-screen chunk per frame
  const c0=Math.floor(cx/CPX),c1=Math.floor((cx+VW)/CPX),r0=Math.floor(cy/CPX),r1=Math.floor((cy+VH)/CPX);
  for(let j=r0;j<=r1;j++)for(let i=c0;i<=c1;i++){if(i>=NC||j>=NC)continue;const c=gen(i,j);if(!c.cv)bake(c);ctx.drawImage(c.cv,i*CPX,j*CPX)}
- let pre=1;for(let j=r0-1;j<=r1+1&&pre;j++)for(let i=c0-1;i<=c1+1&&pre;i++)if(i>=0&&j>=0&&i<NC&&j<NC){const c=gen(i,j);if(!c.cv){bake(c);pre=0}}
+ let pre=1;for(let j=r0-1;j<=r1+1&&pre;j++)for(let i=c0-1;i<=c1+1&&pre;i++)if(i>=0&&j>=0&&i<NC&&j<NC){const k=j*NC+i;if(!chunks.has(k)){gen(i,j);pre=0}else{const c=chunks.get(k);if(!c.cv){bake(c);pre=0}}}
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
  for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==34?TG[(nowT*2.2+x*.37+y*.13)%3|0]:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1||o==34?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
- const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
- for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:Math.round(o.x)-8,dy:Math.round(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
- if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
+ const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(rp(x)-w,rp(y)-1,w*2,2)};
+ for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:rp(o.x)-8,dy:rp(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
+ if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:rp(pl.x)-8,dy:rp(pl.y)-14,s:5,e:pl});
  for(const d of dinos){const s=d.s;if(d.x<cx-s.w||d.x>cx+VW+s.w||d.y<cy-8||d.y>cy+VH+s.h)continue;
   let im=(d.dir==3?s.fr:s.fl)[d.mv?SEQ[Math.floor(d.t*7)%4]:0];if(d.hurt>0)im=white(im);
-  L.push({y:d.y,i:im,x:Math.round(d.x)-s.w/2,dy:Math.round(d.y)-s.h+2,s:s.hw,e:d})}
+  L.push({y:d.y,i:im,x:rp(d.x)-s.w/2,dy:rp(d.y)-s.h+2,s:s.hw,e:d})}
  {const st=mode=='play'&&!pl.dead&&!build.on&&!mg&&activeItem();if(st&&IT[st.id]&&!(pl.inv>0&&Math.floor(pl.inv*12)%2)){const d=pl.dir,f=pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0,bob=d<2?(f==1?1:f==2?-1:0)*(d==0?-1:1):0;
-  const H=[[12,10+bob],[4,9-bob],[6,10],[10,10]][d],hx=Math.round(pl.x)-8+H[0],hy=Math.round(pl.y)-14+H[1],sw=pl.atk>0?(1-pl.atk/.22)*2.2-1.1:0;
+  const H=[[12,10+bob],[4,9-bob],[6,10],[10,10]][d],hx=rp(pl.x)-8+H[0],hy=rp(pl.y)-14+H[1],sw=pl.atk>0?(1-pl.atk/.22)*2.2-1.1:0;
   L.push({y:pl.y+(d==1?-.1:.1),hand:{c:IT[st.id].c,x:hx,y:hy,fl:d==2||d==1,a:(d==2||d==1?-1:1)*sw}})}}
  L.sort((a,b)=>a.y-b.y);
  for(const o of L){if(o.hand){const h=o.hand;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.a);if(h.fl)ctx.scale(-1,1);ctx.drawImage(h.c,-2,-9,11,11);ctx.restore();continue}if(o.s)sh(o.e.x,o.e.y,o.s);ctx.drawImage(o.i,o.x,o.dy);
@@ -1319,7 +1323,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const p of projs){const m=Math.hypot(p.vx,p.vy),ux=p.vx/m,uy=p.vy/m,x=Math.round(p.x),y=Math.round(p.y);
   if(p.kind=='slingshot')R(ctx,'#9a9aa4',x-1,y-1,2,2);else{const n=p.kind=='atlatl'?10:6;line(ctx,'#8a5a32',x,y,Math.round(x-ux*n),Math.round(y-uy*n));R(ctx,p.kind=='atlatl'?HC[IT[p.id].tier]:'#c8ccd4',x,y,1,1)}}
  if(pl.atk>0&&!pl.dead&&mode=='play'){const pts=ARC[pl.dir],n=Math.min(5,1+Math.floor((1-pl.atk/.22)*5));
-  for(let i=0;i<n;i++){ctx.globalAlpha=(i+1)/n;R(ctx,'#fff6d0',Math.round(pl.x)+pts[i][0]-1,Math.round(pl.y)-6+pts[i][1]-1,2,2)}ctx.globalAlpha=1}
+  for(let i=0;i<n;i++){ctx.globalAlpha=(i+1)/n;R(ctx,'#fff6d0',rp(pl.x)+pts[i][0]-1,rp(pl.y)-6+pts[i][1]-1,2,2)}ctx.globalAlpha=1}
  if(fish&&mode=='play'){const[ux]=DV[pl.dir],rx=Math.round(pl.x)+(ux<0?-6:6),ry=Math.round(pl.y)-14,by=Math.round(fish.y+(fish.bite>0?2:Math.sin(fish.t*3)));
   ctx.globalAlpha=.7;line(ctx,'#e8dcc0',rx,ry,Math.round(fish.x),by);ctx.globalAlpha=1;R(ctx,'#fff',Math.round(fish.x)-1,by-1,2,1);R(ctx,'#e05a4a',Math.round(fish.x)-1,by,2,1);
   if(fish.bite>0){R(ctx,'#ffe14d',Math.round(pl.x)-1,Math.round(pl.y)-24,2,5);R(ctx,'#ffe14d',Math.round(pl.x)-1,Math.round(pl.y)-18,2,2)}}
@@ -1339,7 +1343,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.game={get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
