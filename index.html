@@ -17,12 +17,19 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;position:fixed;in
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
 #js{position:fixed;left:calc(env(safe-area-inset-left) + var(--m,24px));bottom:calc(env(safe-area-inset-bottom) + var(--m,24px));width:var(--d,140px);height:var(--d,140px);border-radius:50%;background:rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.45);touch-action:none}
 #kn{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:rgba(255,255,255,.6);border:3px solid rgba(0,0,0,.35)}
-#hud{white-space:pre;position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);font:10px/1.2 monospace;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 0 #000}
+#top{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);pointer-events:none}
+#hearts img{width:var(--hs,16px);image-rendering:pixelated;margin-right:2px}
+#hud{white-space:pre;margin-top:4px;font:10px/1.2 monospace;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 0 #000}
+#atk{position:fixed;right:calc(env(safe-area-inset-right) + var(--m,24px));bottom:calc(env(safe-area-inset-bottom) + var(--m,24px) + var(--d,140px)*.15);width:calc(var(--d,140px)*.6);height:calc(var(--d,140px)*.6);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;image-rendering:pixelated;border:3px solid rgba(255,255,255,.45);touch-action:none}
+#atk.on{background-color:rgba(255,255,255,.3)}
+#msg{display:none;position:fixed;left:0;right:0;top:40%;text-align:center;font:bold 22px monospace;color:#fff;text-shadow:0 2px 0 #000;pointer-events:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="hud"></div>
+<div id="top"><div id="hearts"></div><div id="hud"></div></div>
+<div id="msg"></div>
+<div id="atk"></div>
 <div id="js"><div id="kn"></div></div>
 <script>
 (()=>{
@@ -59,11 +66,47 @@ function man(g,d,f){const l=f==1?-1:0,r=f==2?-1:0;
 const PS=[[],[],[],[]];
 for(let d=0;d<3;d++)for(let f=0;f<3;f++)PS[d][f]=mk(16,16,g=>man(g,d,f));
 for(let f=0;f<3;f++)PS[3][f]=flip(PS[2][f]);
-// raptor facing right
-const RP=[0,1,2].map(f=>mk(16,16,g=>{const ax=7+[0,2,-1][f],bx=10+[0,-2,1][f];
- R(g,'#3a2a1a',ax,12,1,f?2:3);R(g,'#3a2a1a',bx,12,1,f?2:3);R(g,'#3a2a1a',ax,14+(f?-1:0),2,1);R(g,'#3a2a1a',bx,14+(f?-1:0),2,1);
- R(g,'#c4742c',0,8,4,2);R(g,'#c4742c',3,7,3,3);ell(g,'#c4742c',9,8,4,3);R(g,'#e8c98a',7,10,5,1);R(g,'#8a4a18',6,6,1,2);R(g,'#8a4a18',8,5,1,2);R(g,'#8a4a18',10,5,1,2);
- R(g,'#c4742c',11,3,3,5);R(g,'#c4742c',13,3,3,3);R(g,'#e8c98a',13,6,3,1);R(g,'#fff',13,4,1,1);R(g,'#111',14,4,1,1);R(g,'#2a1a0e',12,8,2,1);R(g,'#e8e0c8',9,9,1,1)}));
+// ---------- dinosaurs: 10 species, drawn facing right; feet on row h-2 ----------
+const HN='#efe6c8',EY='#111';
+const legs=(g,c,xs,y,len,f,w=2)=>xs.forEach((x,i)=>{const o=f==0?0:((i&1)==(f==2?1:0)?1:-1);R(g,c,x+o,y,w,len-(o>0?1:0))});
+const SP=[
+ {n:'Triceratops',diet:'H',w:32,h:22,hw:9,hh:4,hp:8,spd:16,dmg:0,wt:10,p:{c:'#7d8f4e',d:'#55663a',b:'#c2c98f',a:'#c98a4a'},draw(g,f,p){
+  legs(g,p.d,[7,10,17,20],15,6,f,3);R(g,p.c,0,10,7,3);ell(g,p.c,13,11,9,6);ell(g,p.b,13,14,7,2);ell(g,p.a,21,8,4,6);ell(g,p.c,25,11,4,3);
+  R(g,p.d,28,12,3,2);R(g,HN,27,7,3,1);R(g,HN,29,6,2,1);R(g,HN,30,9,1,2);R(g,EY,25,9,1,1)}},
+ {n:'Stegosaurus',diet:'H',w:32,h:24,hw:9,hh:4,hp:8,spd:14,dmg:0,wt:9,p:{c:'#8a7a4a',d:'#5e5230',b:'#c9b98a',a:'#c0503a'},draw(g,f,p){
+  legs(g,p.d,[8,11,18,21],17,6,f,3);R(g,p.c,0,13,9,2);R(g,p.c,2,12,6,1);R(g,HN,1,10,1,2);R(g,HN,4,10,1,2);
+  for(let i=0;i<5;i++){const x=8+i*3,t=4+Math.abs(i-2);R(g,p.a,x,t+1,3,5);R(g,p.a,x+1,t,1,1)}
+  ell(g,p.c,15,14,9,5);ell(g,p.b,15,17,7,1);R(g,p.c,23,15,4,3);R(g,p.c,26,16,4,2);R(g,EY,27,16,1,1)}},
+ {n:'Brontosaurus',diet:'H',w:32,h:32,hw:9,hh:5,hp:14,spd:12,dmg:0,wt:6,p:{c:'#7c8a9a',d:'#55606e',b:'#b9c2cc',a:'#66727f'},draw(g,f,p){
+  legs(g,p.d,[9,12,18,21],22,9,f,3);R(g,p.c,0,19,8,2);R(g,p.c,0,20,3,1);ell(g,p.c,15,20,9,6);ell(g,p.b,15,23,7,2);
+  for(let k=0;k<12;k++)R(g,p.c,21+(k>>1),16-k,3,3);ell(g,p.c,28,4,3,2);R(g,p.d,30,5,2,1);R(g,EY,29,3,1,1);
+  R(g,p.a,11,16,2,1);R(g,p.a,16,15,2,1);R(g,p.a,13,18,1,1)}},
+ {n:'Ankylosaurus',diet:'H',w:32,h:18,hw:9,hh:3,hp:10,spd:12,dmg:0,wt:8,p:{c:'#9a7a52',d:'#6a5236',b:'#c9ad84',a:'#5a4a3a'},draw(g,f,p){
+  legs(g,p.d,[8,11,19,22],12,5,f,3);R(g,p.c,0,9,6,2);ell(g,p.a,2,9,2,2);ell(g,p.c,15,9,10,4);
+  for(let x=7;x<24;x+=3){R(g,p.a,x,5,2,1);R(g,p.a,x+1,8,1,1)}R(g,HN,6,11,1,1);R(g,HN,23,11,1,1);
+  R(g,p.c,25,8,5,4);R(g,p.c,28,9,3,3);R(g,EY,27,9,1,1)}},
+ {n:'Parasaurolophus',diet:'H',w:24,h:24,hw:6,hh:4,hp:6,spd:22,dmg:0,wt:10,p:{c:'#4f8a7a',d:'#356055',b:'#a9d0c0',a:'#d0704a'},draw(g,f,p){
+  legs(g,p.d,[9,12],16,7,f,2);R(g,p.c,0,10,8,2);R(g,p.c,2,9,6,1);ell(g,p.c,11,13,6,5);ell(g,p.b,12,16,4,2);R(g,p.c,16,14,1,3);
+  R(g,p.c,15,5,3,7);R(g,p.c,15,4,6,3);R(g,p.b,20,5,3,2);R(g,p.a,9,3,7,1);R(g,p.a,8,2,3,1);R(g,EY,18,5,1,1)}},
+ {n:'Gallimimus',diet:'O',w:24,h:24,hw:5,hh:3,hp:4,spd:34,dmg:1,wt:10,p:{c:'#b8a070',d:'#806a44',b:'#e8d8b0',a:'#806a44'},draw(g,f,p){
+  legs(g,p.d,[10,12],14,9,f,1);R(g,p.c,0,11,7,2);ell(g,p.c,11,12,5,3);R(g,p.b,8,14,6,1);R(g,p.c,14,13,2,1);
+  R(g,p.c,15,4,2,7);R(g,p.c,15,2,4,2);R(g,p.b,19,3,3,1);R(g,EY,17,2,1,1)}},
+ {n:'Oviraptor',diet:'O',w:16,h:16,hw:4,hh:3,hp:3,spd:30,dmg:1,wt:9,p:{c:'#6a7ab8',d:'#454f80',b:'#c0c8e8',a:'#e05a4a'},draw(g,f,p){
+  legs(g,p.d,[7,10],12,3,f,1);R(g,p.c,0,8,4,2);R(g,p.c,3,7,3,3);ell(g,p.c,9,8,4,3);R(g,p.b,7,10,5,1);
+  R(g,p.c,11,3,3,5);R(g,p.c,13,3,2,3);R(g,p.b,15,4,1,2);R(g,p.a,11,0,2,3);R(g,EY,13,4,1,1);R(g,p.a,11,10,2,1)}},
+ {n:'Velociraptor',diet:'C',w:16,h:16,hw:5,hh:3,hp:4,spd:42,dmg:1,wt:6,p:{c:'#c4742c',d:'#8a4a18',b:'#e8c98a',a:'#3a2a1a'},draw(g,f,p){
+  legs(g,p.a,[7,10],12,3,f,1);R(g,p.c,0,8,4,2);R(g,p.c,3,7,3,3);ell(g,p.c,9,8,4,3);R(g,p.b,7,10,5,1);
+  R(g,p.d,6,6,1,2);R(g,p.d,8,5,1,2);R(g,p.d,10,5,1,2);R(g,p.c,11,3,3,5);R(g,p.c,13,3,3,3);R(g,p.b,13,6,3,1);
+  R(g,'#fff',13,4,1,1);R(g,EY,14,4,1,1);R(g,p.a,12,8,2,1)}},
+ {n:'Dilophosaurus',diet:'C',w:24,h:20,hw:6,hh:3,hp:6,spd:38,dmg:2,wt:4,p:{c:'#7aa040',d:'#4a6a26',b:'#d0dc9a',a:'#e0a030'},draw(g,f,p){
+  legs(g,p.d,[10,13],13,6,f,2);R(g,p.c,0,9,8,2);ell(g,p.c,11,10,6,4);R(g,p.b,8,13,7,1);R(g,p.d,8,7,1,2);R(g,p.d,11,6,1,2);
+  R(g,p.c,15,4,3,6);R(g,p.c,16,3,6,3);R(g,p.d,18,5,4,1);R(g,p.a,16,0,1,3);R(g,p.a,18,0,1,3);R(g,EY,19,3,1,1);R(g,p.c,16,11,2,1)}},
+ {n:'T. rex',diet:'C',w:32,h:32,hw:9,hh:4,hp:16,spd:36,dmg:3,wt:2,p:{c:'#6a5a48',d:'#463a2e',b:'#a89880',a:'#463a2e'},draw(g,f,p){
+  legs(g,p.d,[12,16],22,9,f,3);ell(g,p.c,14,20,5,4);R(g,p.c,0,14,10,3);R(g,p.c,4,13,6,1);ell(g,p.c,14,15,8,6);ell(g,p.b,17,18,5,2);
+  R(g,p.d,10,10,1,3);R(g,p.d,13,9,1,3);R(g,p.d,16,9,1,3);R(g,p.c,19,8,5,6);R(g,p.c,20,4,11,6);R(g,p.d,22,9,9,1);R(g,p.c,22,10,8,2);
+  R(g,HN,23,10,1,1);R(g,HN,26,10,1,1);R(g,HN,29,10,1,1);R(g,p.d,23,5,3,1);R(g,EY,24,6,1,1);R(g,p.c,22,15,3,1);R(g,p.c,24,16,1,1)}}];
+for(const s of SP){s.fr=[0,1,2].map(f=>mk(s.w,s.h,g=>s.draw(g,f,s.p)));s.fl=s.fr.map(flip)}
+const white=c=>c.wh||(c.wh=mk(c.width,c.height,g=>{g.drawImage(c,0,0);g.globalCompositeOperation='source-atop';R(g,'#fff',0,0,c.width,c.height)}));
 // sand + water tiles
 const sand=mk(16,16,g=>{R(g,'#e0c68a',0,0,16,16);for(let i=0;i<8;i++)R(g,rnd()<.5?'#cdb070':'#efd9a4',rnd()*15|0,rnd()*15|0,1,1)});
 const water=mk(16,16,g=>{R(g,'#3a7cc2',0,0,16,16);for(let i=0;i<3;i++){const x=rnd()*11|0,y=2+rnd()*12|0;R(g,'#5e9ee0',x,y,4,1);R(g,'#2f69a8',x+1,y+1,3,1)}});
@@ -87,9 +130,14 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   if(r2<(fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:.015))o[i]=1;            // forests
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008))o[i]=2}    // rock fields
  c={k,cx,cy,t,o,cv:null};chunks.set(k,c);
- if(hash(cx,cy,SEED+99)<.7)for(let n=0;n<12;n++){const i=hash(cx,cy,SEED+100+n)*CS*CS|0;
-  if(t[i]<4&&!o[i]){dinos.push({x:(cx*CS+i%CS)*T+8,y:(cy*CS+(i/CS|0))*T+12,dir:3,t:0,vx:0,vy:0,timer:0,home:k});break}}
+ spawnDinos(c);
  return c}
+// 0-2 dinos per chunk, species by weight; no carnivores within ~48 tiles of spawn
+function spawnDinos(c){const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
+ const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,tw=pool.reduce((a,s)=>a+s.wt,0);
+ for(let m=0;m<n;m++){let r=hash(cx*7+m,cy,SEED+200)*tw,s=pool[0];for(const q of pool){if((r-=q.wt)<0){s=q;break}}
+  for(let j=0;j<16;j++){const x=(cx*CS+2+hash(cx,cy*9+j,SEED+300+m)*28|0)*T+8,y=(cy*CS+2+hash(cx*9+j,cy,SEED+400+m)*28|0)*T+12;
+   if(!hit(x,y,s.hw,s.hh)){dinos.push({s,x,y,dir:hash(cx,cy,m)<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}}
 function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x];g.drawImage(TILES[v],x*T,y*T);
  if(v==5&&height(c.cx*CS+x,c.cy*CS+y-1)>=.3)R(g,'#cfe8ff',x*T,y*T,16,1)}})}  // foam on north shore
 const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
@@ -98,11 +146,36 @@ const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>W
  for(let ty=Math.floor(y0/T);ty<=Math.floor((y1-.01)/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor((x1-.01)/T);tx++)
   if(solidAt(tx,ty)&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
 const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh))e.x+=dx;else e.bx=1;if(!hit(e.x,e.y+dy,hw,hh))e.y+=dy;else e.by=1};
-// ---------- entities ----------
-const pl={x:SX*T+8,y:SY*T+10,dir:0,t:0,mv:false};
+// ---------- player, combat ----------
+const pl={x:SX*T+8,y:SY*T+10,dir:0,t:0,mv:false,hp:10,max:10,inv:0,atk:0,acd:0,kx:0,ky:0,dead:0,lastHurt:99,rg:0};
+const parts=[],DV=[[0,1],[0,-1],[-1,0],[1,0]];
+const ARC=[[[-7,2],[-4,6],[0,8],[4,6],[7,2]],[[7,-2],[4,-6],[0,-8],[-4,-6],[-7,-2]],[[-2,-7],[-6,-4],[-8,0],[-6,4],[-2,7]],[[2,-7],[6,-4],[8,0],[6,4],[2,7]]];
+const heartImg=fill=>mk(8,7,g=>{const H=['.XX.XX.','XXXXXXX','XXXXXXX','.XXXXX.','..XXX..','...X...'];
+ H.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch=='X')R(g,x<fill?'#e23b3b':'#4a2a2a',x,y,1,1)}));R(g,'#ff9a9a',1,1,1,1)}).toDataURL();
+const HE=[heartImg(0),heartImg(4),heartImg(8)];
+const heartsEl=document.getElementById('hearts'),msg=document.getElementById('msg');let heartsHP=-1;
+function hearts(){if(heartsHP===pl.hp)return;heartsHP=pl.hp;let h='';for(let i=0;i<pl.max/2;i++)h+=`<img src="${HE[Math.max(0,Math.min(2,pl.hp-i*2))]}">`;heartsEl.innerHTML=h}
+function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=20+Math.random()*40;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,t:.5+Math.random()*.3,c:i%3?c:'#eee'})}}
+function attack(){if(pl.acd>0||pl.dead)return;pl.acd=.4;pl.atk=.22;
+ const[ux,uy]=DV[pl.dir],ax=pl.x+ux*10,ay=pl.y-5+uy*10;
+ for(const d of dinos){const s=d.s;if(Math.hypot(ax-d.x,ay-(d.y-s.h*.35))>s.hw+9)continue;
+  d.hp--;d.hurt=.15;d.bar=3;d.kx=ux*90;d.ky=uy*90;
+  if(d.hp<=0){d.dead=1;burst(d.x,d.y-s.h*.35,s.p.c,14)}
+  else if(s.diet=='H'){d.st=1;d.ft=5}else d.st=2}
+ for(let i=dinos.length-1;i>=0;i--)if(dinos[i].dead)dinos.splice(i,1)}
+function hurtPl(d){if(pl.inv>0||pl.dead)return;pl.hp=Math.max(0,pl.hp-d.s.dmg);pl.inv=.9;pl.lastHurt=0;
+ const dx=pl.x-d.x,dy=pl.y-d.y,m=Math.hypot(dx,dy)||1;pl.kx=dx/m*140;pl.ky=dy/m*140;hearts();
+ if(pl.hp<=0){pl.dead=2.5;burst(pl.x,pl.y-6,'#e2a373',16);msg.textContent=`Killed by ${/^[AEIOU]/.test(d.s.n)?'an':'a'} ${d.s.n}`;msg.style.display='block'}}
+// BFS on the tile grid (41x41 window around the target); returns the next tile to step to, or null
+function bfs(sx,sy,tx,ty){const Rr=20,W=2*Rr+1,ox=tx-Rr,oy=ty-Rr;if(Math.abs(sx-tx)>Rr||Math.abs(sy-ty)>Rr)return null;
+ const prev=new Int16Array(W*W).fill(-1),q=[],si=(sy-oy)*W+(sx-ox),ti=(ty-oy)*W+(tx-ox);prev[ti]=ti;q.push(ti);
+ for(let h=0;h<q.length;h++){const c=q[h];if(c==si)break;const cx=c%W,cy=c/W|0;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=W||ny>=W)continue;const n=ny*W+nx;if(prev[n]>=0||solidAt(nx+ox,ny+oy))continue;prev[n]=c;q.push(n)}}
+ if(prev[si]<0)return null;const n=prev[si];return[n%W+ox,(n/W|0)+oy]}
+function knock(e,dt,hw,hh){if(Math.abs(e.kx)+Math.abs(e.ky)<2){e.kx=e.ky=0;return}move(e,e.kx*dt,e.ky*dt,hw,hh);const k=Math.exp(-12*dt);e.kx*=k;e.ky*=k}
 // ---------- input ----------
 const keys={};let jx=0,jy=0,jid=null;
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k==' '||k=='j'||k=='k')attack();if(e.key.startsWith('Arrow')||k==' ')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 function joy(e){const b=jsEl.getBoundingClientRect(),r=b.width/2;let dx=e.clientX-(b.left+r),dy=e.clientY-(b.top+r);const m=Math.hypot(dx,dy),lim=r*.58;
  if(m>lim){dx*=lim/m;dy*=lim/m}kn.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/lim;jy=dy/lim}
@@ -110,6 +183,10 @@ jsEl.addEventListener('pointerdown',e=>{jid=e.pointerId;jsEl.setPointerCapture(j
 jsEl.addEventListener('pointermove',e=>{if(e.pointerId===jid)joy(e)});
 const rel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;kn.style.transform=''}};
 jsEl.addEventListener('pointerup',rel);jsEl.addEventListener('pointercancel',rel);
+const atkEl=document.getElementById('atk');
+atkEl.style.backgroundImage=`url(${mk(12,12,g=>{for(let i=0;i<7;i++)R(g,'#7a4a26',1+i,9-i,2,2);ell(g,'#5a3519',9,3,2,2);R(g,'#8a5a32',8,2,1,1)}).toDataURL()})`;
+atkEl.addEventListener('pointerdown',e=>{atkEl.classList.add('on');attack();e.preventDefault()});
+['pointerup','pointercancel','pointerleave'].forEach(n=>atkEl.addEventListener(n,()=>atkEl.classList.remove('on')));
 ['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
@@ -120,21 +197,42 @@ function resize(){const dpr=devicePixelRatio||1,cw=innerWidth,ch=innerHeight;
  S=Math.max(1,Math.round(dpr*2));while(S>1&&Math.min(cv.width,cv.height)/S<150)S--;
  VW=cv.width/S;VH=cv.height/S;
  // joystick: ~20 mm on a ~445 ppi screen (both Duo displays are 430-460 ppi); CSS px = device px / dpr
- const d=dpr>=2?(20/25.4*445)/dpr:140;jsEl.style.setProperty('--d',d+'px');jsEl.style.setProperty('--m',d*.18+'px');
+ const d=dpr>=2?(20/25.4*445)/dpr:140,st=document.documentElement.style;
+ st.setProperty('--d',d+'px');st.setProperty('--m',d*.18+'px');st.setProperty('--hs',8*S/dpr+'px');
  info=`${cv.width}x${cv.height} @${dpr}x · ${S}x · ${(VW/T).toFixed(1)}x${(VH/T).toFixed(1)} tiles`}
 addEventListener('resize',resize);addEventListener('orientationchange',resize);
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
-resize();
+resize();hearts();
 // ---------- loop ----------
 const SEQ=[1,0,2,0],SPD=44;let last=performance.now(),hudT='';
 function update(dt){
- let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
- let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
- pl.mv=m>.15;
- if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0)}else pl.t=0;
- for(const d of dinos){d.timer-=dt;
-  if(d.timer<=0||d.bx||d.by){d.bx=d.by=0;d.timer=.8+Math.random()*2;if(Math.random()<.3)d.vx=d.vy=0;else{const a=Math.random()*6.283;d.vx=Math.cos(a)*26;d.vy=Math.sin(a)*26}}
-  d.mv=d.vx||d.vy;if(d.mv){move(d,d.vx*dt,d.vy*dt,5,3);d.t+=dt;if(d.vx)d.dir=d.vx<0?2:3}else d.t=0}}
+ pl.acd-=dt;pl.atk-=dt;pl.inv-=dt;pl.lastHurt+=dt;
+ if(pl.dead){pl.dead-=dt;if(pl.dead<=0){pl.dead=0;pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.kx=pl.ky=0;msg.style.display='none';hearts();for(const d of dinos)d.st=0}}
+ else{
+  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
+  let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
+  pl.mv=m>.15;
+  if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0)}else pl.t=0;
+  knock(pl,dt,4,4);
+  if(pl.hp<pl.max&&pl.lastHurt>6&&(pl.rg+=dt)>3){pl.rg=0;pl.hp++;hearts()}}
+ // carnivores notice you within half the portrait screen width
+ const AG=Math.min(VW,VH)/2;
+ for(const d of dinos){const s=d.s,blocked=d.bx||d.by;d.bx=d.by=0;d.cd-=dt;d.hurt-=dt;d.bar-=dt;
+  const dx=pl.x-d.x,dy=pl.y-d.y,dist=Math.hypot(dx,dy)||1;
+  if(!pl.dead&&s.diet=='C'&&d.st!=2&&dist<AG)d.st=2;
+  if(d.st==2&&(pl.dead||dist>AG*1.6)){d.st=0;d.timer=0}
+  if(d.st==2){const reach=s.hw+8;
+   if((d.pt=(d.pt||0)-dt)<=0){d.pt=.35;d.wp=dist>28?bfs(d.x/T|0,d.y/T|0,pl.x/T|0,pl.y/T|0):null}
+   let gx=dx,gy=dy,gd=dist;if(d.wp){gx=d.wp[0]*T+8-d.x;gy=d.wp[1]*T+10-d.y;gd=Math.hypot(gx,gy)||1;if(gd<3)d.pt=0}
+   if(dist>reach*.8){d.vx=gx/gd*s.spd;d.vy=gy/gd*s.spd}else d.vx=d.vy=0;d.dir=dx<0?2:3;if(dist<reach&&d.cd<=0){d.cd=1.1;hurtPl(d)}}
+  else if(d.st==1){d.ft-=dt;d.vx=-dx/dist*s.spd*2;d.vy=-dy/dist*s.spd*2;if(d.ft<=0){d.st=0;d.timer=0}}
+  else{d.timer-=dt;if(d.timer<=0||blocked){d.timer=1+Math.random()*2.5;if(Math.random()<(s.diet=='H'?.5:.3))d.vx=d.vy=0;else{const a=Math.random()*6.283;d.vx=Math.cos(a)*s.spd*.6;d.vy=Math.sin(a)*s.spd*.6}}}
+  // fleeing and blocked by a tree or rock: sidestep perpendicular for a moment
+  if(d.st==1&&d.side>0){d.side-=dt;const v=d.vx;d.vx=-d.vy*d.sd;d.vy=v*d.sd}
+  const ox=d.x,oy=d.y;
+  d.mv=d.vx||d.vy;if(d.mv){move(d,d.vx*dt,d.vy*dt,s.hw,s.hh);if(d.st==1&&!(d.side>0)&&Math.hypot(d.x-ox,d.y-oy)<s.spd*dt*.3){d.side=.6;d.sd=Math.random()<.5?1:-1}d.t+=dt;if(d.st!=2&&Math.abs(d.vx)>.5)d.dir=d.vx<0?2:3}else d.t=0;
+  knock(d,dt,s.hw,s.hh)}
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;if(p.t<=0)parts.splice(i,1)}}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1e3);last=now;update(dt);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111';ctx.fillRect(0,0,cv.width,cv.height);
@@ -149,16 +247,21 @@ function frame(now){
  const x0=Math.max(0,cx/T|0),x1=Math.min(WT-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WT-1,(cy+VH)/T+2|0);
  const L=[];
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o)L.push({y:y*T+16,i:o==1?tree:rock,x:x*T,dy:o==1?y*T-16:y*T})}
- const sh=(e,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(e.x)-w,Math.round(e.y)-1,w*2,2)};
- L.push({y:pl.y,i:PS[pl.dir][pl.mv?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
- for(const d of dinos)if(d.x>cx-16&&d.x<cx+VW+16&&d.y>cy-16&&d.y<cy+VH+16){const f=d.mv?SEQ[Math.floor(d.t*8)%4]:0;
-  L.push({y:d.y,i:d.dir==3?RP[f]:RP[f].fl,x:Math.round(d.x)-8,dy:Math.round(d.y)-14,s:6,e:d})}
+ const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
+ if(!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
+ for(const d of dinos){const s=d.s;if(d.x<cx-s.w||d.x>cx+VW+s.w||d.y<cy-8||d.y>cy+VH+s.h)continue;
+  let im=(d.dir==3?s.fr:s.fl)[d.mv?SEQ[Math.floor(d.t*7)%4]:0];if(d.hurt>0)im=white(im);
+  L.push({y:d.y,i:im,x:Math.round(d.x)-s.w/2,dy:Math.round(d.y)-s.h+2,s:s.hw,e:d})}
  L.sort((a,b)=>a.y-b.y);
- for(const o of L){if(o.s)sh(o.e,o.s);ctx.drawImage(o.i,o.x,o.dy)}
+ for(const o of L){if(o.s)sh(o.e.x,o.e.y,o.s);ctx.drawImage(o.i,o.x,o.dy);
+  const d=o.e;if(d&&d.s&&d.bar>0){const w=Math.round(d.s.w*.6),bx=Math.round(d.x-w/2),by=o.dy-3;R(ctx,'#000',bx-1,by-1,w+2,3);R(ctx,'#e23b3b',bx,by,w,1);R(ctx,'#5ad05a',bx,by,Math.round(w*d.hp/d.s.hp),1)}}
+ if(pl.atk>0&&!pl.dead){const pts=ARC[pl.dir],n=Math.min(5,1+Math.floor((1-pl.atk/.22)*5));
+  for(let i=0;i<n;i++){ctx.globalAlpha=(i+1)/n;R(ctx,'#fff6d0',Math.round(pl.x)+pts[i][0]-1,Math.round(pl.y)-6+pts[i][1]-1,2,2)}ctx.globalAlpha=1}
+ for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2);R(ctx,p.c,Math.round(p.x),Math.round(p.y),2,2)}ctx.globalAlpha=1;
  const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;
  if(h!==hudT)hud.textContent=hudT=h;
  requestAnimationFrame(frame)}
-for(let f=0;f<3;f++)RP[f].fl=flip(RP[f]);
+window.game={pl,dinos,SP,attack,hit}; // console access for testing
 requestAnimationFrame(frame);
 })();
 </script>
