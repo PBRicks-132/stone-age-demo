@@ -17,7 +17,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;position:fixed;in
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
 #js{position:fixed;left:calc(env(safe-area-inset-left) + var(--m,24px));bottom:calc(env(safe-area-inset-bottom) + var(--m,24px));width:var(--d,140px);height:var(--d,140px);border-radius:50%;background:rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.45);touch-action:none}
 #kn{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:rgba(255,255,255,.6);border:3px solid rgba(0,0,0,.35)}
-#hud{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);font:10px/1.2 monospace;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 0 #000}
+#hud{white-space:pre;position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 6px);font:10px/1.2 monospace;color:#fff;opacity:.55;pointer-events:none;text-shadow:0 1px 0 #000}
 </style>
 </head>
 <body>
@@ -26,7 +26,7 @@ canvas{position:fixed;left:0;top:0;image-rendering:pixelated;image-rendering:cri
 <div id="js"><div id="kn"></div></div>
 <script>
 (()=>{
-const T=16,MW=64,MH=36,cv=document.getElementById('c'),ctx=cv.getContext('2d'),hud=document.getElementById('hud');
+const T=16,cv=document.getElementById('c'),ctx=cv.getContext('2d'),hud=document.getElementById('hud');
 const jsEl=document.getElementById('js'),kn=document.getElementById('kn');
 // ---------- art helpers ----------
 let seed=11;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -64,19 +64,42 @@ const RP=[0,1,2].map(f=>mk(16,16,g=>{const ax=7+[0,2,-1][f],bx=10+[0,-2,1][f];
  R(g,'#3a2a1a',ax,12,1,f?2:3);R(g,'#3a2a1a',bx,12,1,f?2:3);R(g,'#3a2a1a',ax,14+(f?-1:0),2,1);R(g,'#3a2a1a',bx,14+(f?-1:0),2,1);
  R(g,'#c4742c',0,8,4,2);R(g,'#c4742c',3,7,3,3);ell(g,'#c4742c',9,8,4,3);R(g,'#e8c98a',7,10,5,1);R(g,'#8a4a18',6,6,1,2);R(g,'#8a4a18',8,5,1,2);R(g,'#8a4a18',10,5,1,2);
  R(g,'#c4742c',11,3,3,5);R(g,'#c4742c',13,3,3,3);R(g,'#e8c98a',13,6,3,1);R(g,'#fff',13,4,1,1);R(g,'#111',14,4,1,1);R(g,'#2a1a0e',12,8,2,1);R(g,'#e8e0c8',9,9,1,1)}));
-// ---------- map ----------
-const tiles=new Uint8Array(MW*MH),solid=new Uint8Array(MW*MH),obj=new Uint8Array(MW*MH); // obj 1 tree 2 rock
-for(let i=0;i<MW*MH;i++)tiles[i]=rnd()<.78?0:1+(rnd()*3|0)%3;
-const SX=5,SY=18;
-function place(n,k){for(let i=0;i<n;i++){const x=1+rnd()*(MW-2)|0,y=1+rnd()*(MH-2)|0;if(Math.abs(x-SX)<4&&Math.abs(y-SY)<4)continue;if(solid[y*MW+x])continue;solid[y*MW+x]=1;obj[y*MW+x]=k}}
-place(55,1);place(30,2);
-const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>MW*T||y1>MH*T)return true;
+// sand + water tiles
+const sand=mk(16,16,g=>{R(g,'#e0c68a',0,0,16,16);for(let i=0;i<8;i++)R(g,rnd()<.5?'#cdb070':'#efd9a4',rnd()*15|0,rnd()*15|0,1,1)});
+const water=mk(16,16,g=>{R(g,'#3a7cc2',0,0,16,16);for(let i=0;i<3;i++){const x=rnd()*11|0,y=2+rnd()*12|0;R(g,'#5e9ee0',x,y,4,1);R(g,'#2f69a8',x+1,y+1,3,1)}});
+const TILES=[...grass,sand,water]; // 0-3 grass, 4 sand, 5 water
+// ---------- world: 16x16 chunks of 32x32 tiles = 512x512 tiles ----------
+const CS=32,NC=16,WT=CS*NC,CPX=CS*T,WPX=WT*T,SEED=1337,SX=WT/2,SY=WT/2;
+const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
+const sm=t=>t*t*(3-2*t);
+const vn=(x,y,s)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=sm(x-xi),yf=sm(y-yi),a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf};
+const fbm=(x,y,s,sc)=>vn(x/sc,y/sc,s)*.65+vn(x/sc*2.3,y/sc*2.3,s+7)*.35;
+const nearSpawn=(x,y)=>Math.abs(x-SX)<5&&Math.abs(y-SY)<5;
+const height=(x,y)=>{const d=Math.hypot(x-SX,y-SY);return Math.max(fbm(x,y,SEED,22),.6-d*.035)}; // raised island around spawn, smooth falloff
+const chunks=new Map(),dinos=[];
+function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
+ const t=new Uint8Array(CS*CS),o=new Uint8Array(CS*CS);
+ for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x,h=height(wx,wy);
+  if(h<.3){t[i]=5;continue}if(h<.34){t[i]=4;continue}
+  const r=hash(wx,wy,SEED+3);t[i]=r<.75?0:r<.9||fbm(wx,wy,SEED+20,12)<.55?1:2+(r*1e3|0)%2;
+  if(nearSpawn(wx,wy))continue;
+  const r2=hash(wx,wy,SEED+9);
+  if(r2<(fbm(wx,wy,SEED+50,30)>.62?.3:.015))o[i]=1;            // forests
+  else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008))o[i]=2}    // rock fields
+ c={k,cx,cy,t,o,cv:null};chunks.set(k,c);
+ if(hash(cx,cy,SEED+99)<.7)for(let n=0;n<12;n++){const i=hash(cx,cy,SEED+100+n)*CS*CS|0;
+  if(t[i]<4&&!o[i]){dinos.push({x:(cx*CS+i%CS)*T+8,y:(cy*CS+(i/CS|0))*T+12,dir:3,t:0,vx:0,vy:0,timer:0,home:k});break}}
+ return c}
+function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x];g.drawImage(TILES[v],x*T,y*T);
+ if(v==5&&height(c.cx*CS+x,c.cy*CS+y-1)>=.3)R(g,'#cfe8ff',x*T,y*T,16,1)}})}  // foam on north shore
+const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
+const solidAt=(tx,ty)=>{if(tx<0||ty<0||tx>=WT||ty>=WT)return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return c.t[i]==5||c.o[i]};
+const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>WPX||y1>WPX)return true;
  for(let ty=Math.floor(y0/T);ty<=Math.floor((y1-.01)/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor((x1-.01)/T);tx++)
-  if(solid[ty*MW+tx]&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
-const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh)){e.x+=dx}else e.bx=1;if(!hit(e.x,e.y+dy,hw,hh)){e.y+=dy}else e.by=1};
+  if(solidAt(tx,ty)&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
+const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh))e.x+=dx;else e.bx=1;if(!hit(e.x,e.y+dy,hw,hh))e.y+=dy;else e.by=1};
 // ---------- entities ----------
 const pl={x:SX*T+8,y:SY*T+10,dir:0,t:0,mv:false};
-const dino={x:(SX+8)*T,y:(SY+2)*T,dir:3,t:0,mv:false,vx:0,vy:0,timer:0};
 // ---------- input ----------
 const keys={};let jx=0,jy=0,jid=null;
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});
@@ -89,50 +112,52 @@ const rel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;kn.style.transform=''}};
 jsEl.addEventListener('pointerup',rel);jsEl.addEventListener('pointercancel',rel);
 ['gesturestart','gesturechange','dblclick','contextmenu','selectstart'].forEach(n=>document.addEventListener(n,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-document.addEventListener('touchend',e=>{e.preventDefault()},{passive:false});
+document.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
 // ---------- layout ----------
-let S=2,VW=0,VH=0;
+let S=2,VW=0,VH=0,info='';
 function resize(){const dpr=devicePixelRatio||1,cw=innerWidth,ch=innerHeight;
  cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);cv.style.width=cw+'px';cv.style.height=ch+'px';
  S=Math.max(1,Math.round(dpr*2));while(S>1&&Math.min(cv.width,cv.height)/S<150)S--;
  VW=cv.width/S;VH=cv.height/S;
  // joystick: ~20 mm on a ~445 ppi screen (both Duo displays are 430-460 ppi); CSS px = device px / dpr
  const d=dpr>=2?(20/25.4*445)/dpr:140;jsEl.style.setProperty('--d',d+'px');jsEl.style.setProperty('--m',d*.18+'px');
- hud.textContent=`${cv.width}x${cv.height} @${dpr}x · ${S}x px · ${Math.round(VW)}x${Math.round(VH)} (${(VW/T).toFixed(1)}x${(VH/T).toFixed(1)} tiles)`}
+ info=`${cv.width}x${cv.height} @${dpr}x · ${S}x · ${(VW/T).toFixed(1)}x${(VH/T).toFixed(1)} tiles`}
 addEventListener('resize',resize);addEventListener('orientationchange',resize);
 if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 resize();
 // ---------- loop ----------
-const SEQ=[1,0,2,0];let last=performance.now();
+const SEQ=[1,0,2,0];let last=performance.now(),hudT='';
 function update(dt){
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
  let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
  pl.mv=m>.15;
- if(pl.mv){const sp=64;move(pl,ix*sp*dt,iy*sp*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0)}else pl.t=0;
- // dino wander
- dino.timer-=dt;
- if(dino.timer<=0||dino.bx||dino.by){dino.bx=dino.by=0;dino.timer=.8+rnd()*2;if(rnd()<.3){dino.vx=dino.vy=0}else{const a=rnd()*6.283;dino.vx=Math.cos(a)*26;dino.vy=Math.sin(a)*26}}
- dino.mv=dino.vx||dino.vy;
- if(dino.mv){move(dino,dino.vx*dt,dino.vy*dt,5,3);dino.t+=dt;if(dino.vx)dino.dir=dino.vx<0?2:3;if(dino.bx||dino.by)dino.timer=0}else dino.t=0}
+ if(pl.mv){move(pl,ix*64*dt,iy*64*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0)}else pl.t=0;
+ for(const d of dinos){d.timer-=dt;
+  if(d.timer<=0||d.bx||d.by){d.bx=d.by=0;d.timer=.8+Math.random()*2;if(Math.random()<.3)d.vx=d.vy=0;else{const a=Math.random()*6.283;d.vx=Math.cos(a)*26;d.vy=Math.sin(a)*26}}
+  d.mv=d.vx||d.vy;if(d.mv){move(d,d.vx*dt,d.vy*dt,5,3);d.t+=dt;if(d.vx)d.dir=d.vx<0?2:3}else d.t=0}}
 function frame(now){
  const dt=Math.min(.05,(now-last)/1e3);last=now;update(dt);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=false;
- const cx=MW*T<=VW?Math.round((MW*T-VW)/2):Math.max(0,Math.min(MW*T-Math.ceil(VW),Math.round(pl.x-VW/2)));
- const cy=MH*T<=VH?Math.round((MH*T-VH)/2):Math.max(0,Math.min(MH*T-Math.ceil(VH),Math.round(pl.y-VH/2)));
+ const cx=Math.max(0,Math.min(WPX-Math.ceil(VW),Math.round(pl.x-VW/2))),cy=Math.max(0,Math.min(WPX-Math.ceil(VH),Math.round(pl.y-VH/2)));
  ctx.translate(-cx,-cy);
- const x0=Math.max(0,cx/T|0),x1=Math.min(MW-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(MH-1,(cy+VH)/T+2|0);
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)ctx.drawImage(grass[tiles[y*MW+x]],x*T,y*T);
+ // chunks in view (+1 ring kept/preloaded), bake at most one off-screen chunk per frame
+ const c0=Math.floor(cx/CPX),c1=Math.floor((cx+VW)/CPX),r0=Math.floor(cy/CPX),r1=Math.floor((cy+VH)/CPX);
+ for(let j=r0;j<=r1;j++)for(let i=c0;i<=c1;i++){if(i>=NC||j>=NC)continue;const c=gen(i,j);if(!c.cv)bake(c);ctx.drawImage(c.cv,i*CPX,j*CPX)}
+ let pre=1;for(let j=r0-1;j<=r1+1&&pre;j++)for(let i=c0-1;i<=c1+1&&pre;i++)if(i>=0&&j>=0&&i<NC&&j<NC){const c=gen(i,j);if(!c.cv){bake(c);pre=0}}
+ for(const [k,c] of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
+ const x0=Math.max(0,cx/T|0),x1=Math.min(WT-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WT-1,(cy+VH)/T+2|0);
  const L=[];
- for(let y=y0;y<=Math.min(MH-1,y1+2);y++)for(let x=x0;x<=x1;x++){const o=obj[y*MW+x];if(o)L.push({y:y*T+16,i:o==1?tree:rock,x:x*T,dy:o==1?y*T-16:y*T})}
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o)L.push({y:y*T+16,i:o==1?tree:rock,x:x*T,dy:o==1?y*T-16:y*T})}
  const sh=(e,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(e.x)-w,Math.round(e.y)-1,w*2,2)};
- const pf=pl.mv?SEQ[Math.floor(pl.t*8)%4]:0,df=dino.mv?SEQ[Math.floor(dino.t*8)%4]:0;
- L.push({y:pl.y,i:PS[pl.dir][pf],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
- L.push({y:dino.y,i:dino.dir==3?RP[df]:RP[df].fl,x:Math.round(dino.x)-8,dy:Math.round(dino.y)-14,s:6,e:dino,f:1});
+ L.push({y:pl.y,i:PS[pl.dir][pl.mv?SEQ[Math.floor(pl.t*8)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
+ for(const d of dinos)if(d.x>cx-16&&d.x<cx+VW+16&&d.y>cy-16&&d.y<cy+VH+16){const f=d.mv?SEQ[Math.floor(d.t*8)%4]:0;
+  L.push({y:d.y,i:d.dir==3?RP[f]:RP[f].fl,x:Math.round(d.x)-8,dy:Math.round(d.y)-14,s:6,e:d})}
  L.sort((a,b)=>a.y-b.y);
  for(const o of L){if(o.s)sh(o.e,o.s);ctx.drawImage(o.i,o.x,o.dy)}
+ const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;
+ if(h!==hudT)hud.textContent=hudT=h;
  requestAnimationFrame(frame)}
-// cache flipped raptor frames (avoid per-frame canvas allocation)
 for(let f=0;f<3;f++)RP[f].fl=flip(RP[f]);
 requestAnimationFrame(frame);
 })();
