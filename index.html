@@ -440,10 +440,11 @@ const fbm=(x,y,s,sc)=>vn(x/sc,y/sc,s)*.65+vn(x/sc*2.3,y/sc*2.3,s+7)*.35;
 const nearSpawn=(x,y)=>Math.abs(x-SX)<5&&Math.abs(y-SY)<5;
 const height=(x,y)=>{const d=Math.hypot(x-SX,y-SY);return Math.max(fbm(x,y,SEED,22)*.75+vn(x/170,y/170,SEED+5)*.35-.05,.6-d*.035)}; // raised island around spawn
 const chunks=new Map(),dinos=[];
+const applyM=(m,t,o)=>{for(const i in m)if(i[0]=='t')t[+i.slice(1)]=m[i];else o[i]=m[i]};
 function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  const t=new Uint8Array(CS*CS),o=new Uint8Array(CS*CS);
  if(lvl){for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x;if(wx<CW&&wy<CW){t[i]=cave.t[wy*CW+wx];o[i]=cave.o[wy*CW+wx]}else t[i]=8}
-  const m=mods[k];if(m)for(const i in m)o[i]=m[i];c={k,cx,cy,t,o,cv:null};chunks.set(k,c);return c}
+  const m=mods[k];if(m)applyM(m,t,o);c={k,cx,cy,t,o,cv:null};chunks.set(k,c);return c}
  for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x,h=height(wx,wy);
   if(h<.3){t[i]=5;continue}if(h<.34){t[i]=4;continue}
   const r=hash(wx,wy,SEED+3);t[i]=r<.75?0:r<.9||fbm(wx,wy,SEED+20,12)<.55?1:2+(r*1e3|0)%2;
@@ -459,7 +460,7 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  if(hash(cx,cy,SEED+800)<.015&&Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>90){const px=PYR+1+hash(cx,cy,SEED+801)*(CS-2*PYR-2)|0,py=2*PYR+1+hash(cx,cy,SEED+802)*(CS-2*PYR-2)|0;let ok=1;
   for(let y=py-2*PYR;y<=py+1&&ok;y++)for(let x=px-PYR;x<=px+PYR;x++)if(t[y*CS+x]>=5){ok=0;break}
   if(ok){for(let y=py-2*PYR-1;y<=py+1;y++)for(let x=px-PYR-1;x<=px+PYR+1;x++)o[y*CS+x]=0;for(let y=py-2*PYR;y<=py;y++)for(let x=px-PYR;x<=px+PYR;x++)o[y*CS+x]=20;o[py*CS+px]=19}}
- const m=mods[k];if(m)for(const i in m)o[i]=m[i];
+ const m=mods[k];if(m)applyM(m,t,o);
  c={k,cx,cy,t,o,cv:null};chunks.set(k,c);spawnDinos(c);return c}
 // 0-2 dinos per chunk, species by weight; no carnivores within ~48 tiles of spawn
 function spawnDinos(c){if(lvl)return;const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
@@ -548,11 +549,12 @@ function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBui
  if(now)f();else if(!trans)trans={t:0,fn:f}}
 function checkPortal(){const tx=Math.floor(pl.x/T),ty=Math.floor((pl.y-3)/T),o=objAt(tx,ty);if(o==19&&!lvl)goPyr(tx,ty);else if(o==14&&!lvl)goCave(1,tx,ty);else if(o==15&&lvl)goCave(lvl+1);else if(o==16&&lvl)leaveCave()}
 function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x];g.drawImage(TILES[v],x*T,y*T);
- if(v==5&&(lvl?(y?c.t[(y-1)*CS+x]:8)!=5:height(c.cx*CS+x,c.cy*CS+y-1)>=.3))R(g,lvl?'#8ab8d8':'#cfe8ff',x*T,y*T,16,1)}})}
+ if(v==5&&(lvl?(y?c.t[(y-1)*CS+x]:8)!=5:y?c.t[(y-1)*CS+x]!=5:(chunks.get(c.k-NC)?chunks.get(c.k-NC).t[(CS-1)*CS+x]!=5:height(c.cx*CS+x,c.cy*CS+y-1)>=.3)))R(g,lvl?'#8ab8d8':'#cfe8ff',x*T,y*T,16,1)}})}
 const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
 const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
 const objAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).o[(ty&31)*CS+(tx&31)]:0;
 const tileAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).t[(ty&31)*CS+(tx&31)]:5;
+function setTile(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.t[i]=v;(mods[c.k]||(mods[c.k]={}))['t'+i]=v;c.cv=null;if(inb(tx,ty+1))chunkAt(tx,ty+1).cv=null}
 function setObj(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.o[i]=v;(mods[c.k]||(mods[c.k]={}))[i]=v}
 const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return SOLIDT(c.t[i])||(c.o[i]&&!PASS[c.o[i]])};
 const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>WPX||y1>WPX)return true;
@@ -1038,8 +1040,14 @@ function devToggle(on){const e=$('dev'),show=on??e.style.display!='block';e.styl
 const norm=x=>x.toLowerCase().replace(/[^a-z0-9]/g,'');
 function runCmd(raw){let c=raw.trim();if(!c)return;if(!c.startsWith('/')){toast('Commands start with /  — try /help');return}c=c.slice(1).trim();const lc=c.toLowerCase(),ptx=Math.floor(pl.x/T),pty=Math.floor((pl.y-3)/T);
  const surf=()=>{if(lvl){toast('Only works on the surface');return 0}return 1};
- if(lc=='help'){toast('/spawnufo · /spawnpyramid · /spawncave · /spawn<item> [count]');toastT=5;return}
+ if(lc=='help'){toast('/spawnufo · /spawnpyramid · /spawncave · /spawnlake · /spawnpond · /spawn<item> [count]');toastT=5;return}
  if(norm(lc)=='spawnufo'){if(!surf())return;ufo={t:0,l:Math.random()<.5,y:VH*(.1+Math.random()*.3),k:Math.random()<.5?0:1,dy:(Math.random()-.5)*30};devToggle(false);toast('UFO incoming');return}
+ if(norm(lc)=='spawnlake'||norm(lc)=='spawnpond'){if(!surf())return;const R=norm(lc)=='spawnlake'?7.5:3.75,cx=ptx,cy=pty-Math.ceil(R)-3,K=[0,0,0,0].map(()=>[Math.random()*.22/(1+Math.random()),2+Math.random()*4|0,Math.random()*7]);
+  const rad=a=>R*(.92+K.reduce((s,[m,f,p])=>s+m*Math.sin(f*a+p),0)),n=Math.ceil(R*1.6)+2;let w=0;
+  for(let y=cy-n;y<=cy+n;y++)for(let x=cx-n;x<=cx+n;x++){if(!inb(x,y)||Math.abs(x-ptx)<1&&Math.abs(y-pty)<2)continue;const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)+(Math.random()-.5)*.6,r=rad(Math.atan2(dy,dx)),tt=tileAt(x,y),o=objAt(x,y);
+   if(tt>5||o==19||o==20||o==14)continue;if(d<r){setObj(x,y,0);setTile(x,y,5);w++}else if(d<r+1.2&&tt<5){if(o==1||o==2)setObj(x,y,0);setTile(x,y,4)}}
+  for(const d of dinos)if(tileAt(d.x/T|0,d.y/T|0)==5)d.x=ptx*T+8+(d.x<ptx*T?-1:1)*(n+2)*T;
+  burst(cx*T+8,cy*T+8,'#8ac8f0',16);devToggle(false);toast((R>4?'Lake':'Pond')+' spawned to the north');return}
  if(norm(lc)=='spawncave'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x,y-1))return;setObj(x,y,14);setObj(x,y+1,0);burst(x*T+8,y*T+8,'#9a9aa4',8);devToggle(false);toast('Cave entrance spawned to the north');return}
  if(norm(lc)=='spawnpyramid'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x-PYR-1,y-2*PYR-1)||!inb(x+PYR+1,y))return;for(let yy=y-2*PYR-1;yy<=y+1;yy++)for(let xx=x-PYR-1;xx<=x+PYR+1;xx++)if(!(xx==ptx&&yy==pty))setObj(xx,yy,0);
   for(let yy=y-2*PYR;yy<=y;yy++)for(let xx=x-PYR;xx<=x+PYR;xx++)setObj(xx,yy,20);setObj(x,y,19);burst(x*T+8,y*T,'#e6c888',14);devToggle(false);toast('Pyramid spawned to the north');return}
