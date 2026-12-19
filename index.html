@@ -161,8 +161,8 @@ const tree=mk(16,32,g=>{R(g,'rgba(0,0,0,.22)',3,28,11,3);R(g,'#7a4a26',6,20,4,10
  ell(g,'#26562a',8,12,7,10);ell(g,'#35782f',7,10,6,8);ell(g,'#4f9a40',6,7,4,4);ell(g,'#7cc65a',5,5,2,2);R(g,'#1d4521',3,18,10,1)});
 const rock=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',2,12,13,3);ell(g,'#5c5c68',8,9,6,5);ell(g,'#8a8a96',7,8,5,4);ell(g,'#b4b4c0',5,6,2,1);R(g,'#4a4a55',9,11,4,1)});
 const ore=sp=>mk(16,16,g=>{g.drawImage(rock,0,0);sp.forEach(([c,x,y])=>R(g,c,x,y,2,1))});
-const nug=(g,d,m,h,x,y,w,ht)=>{R(g,d,x-1,y,w+2,ht);R(g,d,x,y-1,w,ht+2);R(g,m,x,y,w,ht);R(g,h,x,y,Math.max(1,w-1),1)};
-const copperOre=mk(16,16,g=>{g.drawImage(rock,0,0);ell(g,'#8a6a5a',8,9,5,3);[[4,6,3,2],[9,5,2,2],[6,10,3,2],[11,9,2,2]].forEach(([x,y,w,h])=>nug(g,'#6a3414','#e8822e','#ffc070',x,y,w,h));R(g,'#4aa890',8,8,1,1);R(g,'#4aa890',3,9,1,1);R(g,'#ffe0a0',5,6,1,1)});
+const nug=(g,d,m,h,x,y,w,ht)=>{R(g,d,x+1,y+1,w,ht);R(g,m,x,y,w,ht);R(g,h,x,y,1,1)};
+const copperOre=mk(16,16,g=>{g.drawImage(rock,0,0);[[4,6,2,2],[9,5,2,1],[6,10,3,1],[10,9,2,2],[7,7,1,1]].forEach(([x,y,w,h])=>nug(g,'#7a3e18','#e8822e','#ffc070',x,y,w,h));R(g,'#4aa890',8,9,1,1)});
 const ironOre=ore([['#ead0b0',4,7],['#b0604a',9,6],['#ead0b0',6,10],['#b0604a',10,9],['#ead0b0',7,5]]);
 const tableSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,2);R(g,'#5e3719',2,11,2,3);R(g,'#5e3719',12,11,2,3);R(g,'#8a5a32',1,9,14,3);R(g,'#b07a44',1,2,14,8);R(g,'#c99258',2,3,12,1);
  R(g,'#7a4a26',6,2,1,8);R(g,'#7a4a26',10,2,1,8);R(g,'#7a4a26',1,5,14,1);R(g,'#9a9aa4',3,7,2,1);R(g,'#9a9aa4',12,3,1,2);R(g,'#5e3719',8,6,1,2)});
@@ -177,11 +177,34 @@ const gateOpenSpr=mk(16,20,g=>{SH(g);R(g,'#c99258',3,4,2,12);R(g,'#8a5a32',4,4,1
 const doorSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#b07a44',3,2,10,20);R(g,'#c99258',3,2,10,1);[6,9].forEach(x=>R(g,'#8a5a32',x,3,1,19));R(g,'#7a4a26',3,6,10,2);R(g,'#7a4a26',3,16,10,2);R(g,'#c8ccd4',11,11,1,2);R(g,'#e8e8f0',11,11,1,1)});
 const doorOpenSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#2a1a0e',3,2,10,20);R(g,'#3a2a1a',3,18,10,4);R(g,'#b07a44',3,2,2,20);R(g,'#c99258',3,2,1,20)});
 const chestSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#8a5a32',1,5,14,9);R(g,'#b07a44',1,2,14,4);R(g,'#c99258',1,2,14,1);R(g,'#5e3719',1,6,14,1);R(g,'#5e3719',1,13,14,1);R(g,'#6e6e78',3,2,1,12);R(g,'#6e6e78',12,2,1,12);R(g,'#ffd34d',7,5,2,3);R(g,'#a07a20',7,7,2,1)});
-const caveMouth=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);ell(g,'#5c5c68',8,9,8,6);ell(g,'#8a8a96',7,7,6,4);ell(g,'#b4b4c0',5,5,2,1);ell(g,'#141010',8,11,4,4);R(g,'#141010',4,11,9,4);R(g,'#2a2420',5,13,7,1);R(g,'#3a3430',6,14,5,1)});
+// cave entrance: an 80x80 rocky outcrop (5x5 tiles) with the dark mouth at the bottom middle, cracks and fallen rocks around it
+const CAV=2;const caveMouth=mk(80,80,g=>{const W=80,id=g.createImageData(W,W),D=id.data,rr=rng(31),gr=[];for(let i=0;i<81;i++)gr.push(rr());
+ const vn=(x,y)=>{x=x/W*8;y=y/W*8;const i=x|0,j=y|0,fx=x-i,fy=y-j,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),q=(a,b)=>gr[Math.min(8,b)*9+Math.min(8,a)];return q(i,j)*(1-sx)*(1-sy)+q(i+1,j)*sx*(1-sy)+q(i,j+1)*(1-sx)*sy+q(i+1,j+1)*sx*sy};
+ const cx=40,cy=42,inside=(x,y)=>{const dx=(x-cx)/37,dy=(y-cy)/36,a=Math.atan2(dy,dx);return Math.hypot(dx,dy)<.86+.12*Math.sin(a*5+1)+.08*Math.sin(a*3+4)+(vn(x,y)-.5)*.18};
+ for(let y=0;y<W;y++)for(let x=0;x<W;x++){const o=(y*W+x)*4;if(!inside(x,y)){D[o+3]=0;continue}
+  // light from the top-left: brighter where the pixel up-left is still rock, darker on the lower-right rim
+  const e=!inside(x-3,y-3)?1.18:!inside(x+3,y+3)?.68:1,n=vn(x*2.3,y*2.3),b=(118+n*44)*e+(rr()-.5)*16,blk=(vn(x*4+9,y*4+3)>.62)?-14:0;
+  D[o]=b+blk;D[o+1]=b+blk;D[o+2]=b+blk+10;D[o+3]=255}
+ g.putImageData(id,0,0);
+ // boulders sitting on the outcrop
+ for(const[x,y,rx,ry]of[[22,24,8,6],[52,20,10,7],[60,42,7,6],[18,46,6,5],[38,16,6,4],[44,34,7,5]]){ell(g,'rgba(0,0,0,.25)',x+2,y+3,rx,ry);ell(g,'#6e6e7a',x,y,rx,ry);ell(g,'#9a9aa6',x-1,y-1,rx-2,ry-2);ell(g,'#c4c4ce',x-rx/2|0,y-ry/2|0,2,1)}
+ // a little moss
+ for(let i=0;i<14;i++){const x=10+rr()*60|0,y=8+rr()*50|0;if(inside(x,y)&&inside(x+3,y))R(g,rr()<.5?'#5a8a3a':'#4a7a32',x,y,2+rr()*2|0,1)}
+ // cracks
+ const crack=(x,y,len,d)=>{for(let i=0;i<len;i++){if(!inside(x,y)||y>58&&x>26&&x<54)return;R(g,'rgba(20,20,26,.8)',x,y,1,1);R(g,'rgba(230,230,240,.35)',x+1,y,1,1);
+   if(rr()<.25)d+=rr()<.5?-1:1;d=(d+8)%8;x+=[1,1,0,-1,-1,-1,0,1][d];y+=[0,1,1,1,0,-1,-1,-1][d];if(rr()<.08&&len>6)crack(x,y,len-i>>1,(d+(rr()<.5?2:6))%8)}};
+ for(let i=0;i<10;i++)crack(8+rr()*64|0,6+rr()*56|0,6+rr()*14|0,rr()*8|0);crack(26,56,12,5);crack(54,56,12,7);
+ // the mouth: about twice the old 9x6 opening, a jagged arch
+ for(let y=54;y<80;y++){const t=(y-54)/26,hw=Math.min(12,3+Math.sqrt(t)*13)+(rr()-.5)*2|0;R(g,'#3e3e48',40-hw-2,y,2*hw+4,1);const iw=Math.max(0,hw-2-(rr()<.3?1:0));R(g,y>58?'#060404':'#141010',40-iw,y,2*iw,1);if(y<62&&iw>0)R(g,'#141010',40-iw,y,2*iw,1)}
+ R(g,'#8a8a96',33,57,4,1);R(g,'#8a8a96',43,56,4,1);R(g,'#2a2420',34,72,12,1);R(g,'#3a3430',35,76,10,1);R(g,'#3e3e48',29,66,2,2);R(g,'#3e3e48',50,69,2,3);
+ // fallen rocks around the base and the mouth
+ const pebble=(x,y,w,h)=>{R(g,'rgba(0,0,0,.3)',x+1,y+h,w,1);R(g,rr()<.5?'#7e7e8a':'#9a9aa6',x,y,w,h);R(g,'#c4c4ce',x,y,w,1)};
+ for(let i=0;i<30;i++){const a=rr()*Math.PI*2,r=31+rr()*8,x=40+Math.cos(a)*r|0,y=42+Math.sin(a)*r|0;if(y>60&&x>27&&x<53||x<1||y<1||x>76||y>76)continue;pebble(x,y,1+rr()*3|0,1+rr()*2|0)}
+ for(const[x,y,w,h]of[[24,72,4,3],[53,70,5,3],[27,66,2,2],[52,76,3,2],[22,62,3,2],[57,62,3,2],[35,76,2,1],[44,78,3,1]])pebble(x,y,w,h)});
 const ladderDown=mk(16,16,g=>{ell(g,'#2e2621',8,9,7,6);ell(g,'#0c0a08',8,9,5,4);R(g,'#a0683a',5,3,1,9);R(g,'#a0683a',10,3,1,9);for(let y=4;y<12;y+=3)R(g,'#c99258',5,y,6,1);R(g,'rgba(0,0,0,.5)',5,10,6,3)});
 const ladderUp=mk(16,24,g=>{R(g,'rgba(255,240,200,.12)',3,0,10,22);R(g,'#7a4a26',3,0,2,22);R(g,'#7a4a26',11,0,2,22);for(let y=2;y<22;y+=4)R(g,'#c99258',3,y,10,1);R(g,'rgba(0,0,0,.3)',2,21,12,3)});
 const torchSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',6,14,5,2);R(g,'#7a4a26',7,6,2,9);R(g,'#5e3719',8,6,1,9);R(g,'#2a2a2a',6,5,4,2);ell(g,'#ff8a20',8,3,2,3);ell(g,'#ffd34d',8,4,1,2);R(g,'#fff6c0',8,4,1,1)});
-const coalOre=mk(16,16,g=>{g.drawImage(rock,0,0);ell(g,'#2a2a30',8,9,5,4);[[3,6,4,3],[9,5,3,2],[6,10,4,2],[11,9,2,2]].forEach(([x,y,w,h])=>nug(g,'#050507','#101014','#3a3e50',x,y,w,h));R(g,'#a0a8c0',4,6,1,1);R(g,'#a0a8c0',10,5,1,1);R(g,'#a0a8c0',7,10,1,1)});
+const coalOre=mk(16,16,g=>{g.drawImage(rock,0,0);[[4,6,2,2],[9,5,2,1],[6,10,3,1],[10,9,2,2],[7,7,1,1],[5,9,1,1]].forEach(([x,y,w,h])=>nug(g,'#3a3a44','#141418','#6a6e80',x,y,w,h))});
 const PYR=7; // pyramid footprint is (2*PYR+1) tiles square, doorway in the middle of the south edge
 const pyrSpr=mk(240,240,g=>{const W=240,c=119.5,id=g.createImageData(W,W),D=id.data,rr=rng(77);
  const col={n:[232,204,140],w:[220,188,120],e:[168,136,76],s:[196,160,96]},SAND=[226,198,138];
@@ -236,7 +259,7 @@ const plateDown=mk(16,16,g=>{R(g,'#7a5e34',3,3,10,10);R(g,'#5a4426',3,3,10,1)});
 const goldChest=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#c89a20',1,5,14,9);R(g,'#ffd34d',1,2,14,4);R(g,'#fff0a0',1,2,14,1);R(g,'#8a6a10',1,6,14,1);R(g,'#8a6a10',1,13,14,1);R(g,'#e8e8f0',3,2,1,12);R(g,'#e8e8f0',12,2,1,12);R(g,'#e0303a',7,5,2,3)});
 const goldOpen=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#c89a20',1,6,14,8);R(g,'#3a2a10',2,6,12,3);R(g,'#ffd34d',1,1,14,4);R(g,'#8a6a10',1,13,14,1);R(g,'#e8e8f0',3,6,1,8);R(g,'#e8e8f0',12,6,1,8)});
 const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr,pyrSpr,nada,SPK[0],dartSpr,dartSpr,plateSpr,plateDown,goldChest,goldOpen,dartSpr,dartSpr],
- OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,0,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0],OBJDX={19:-PYR*16},FLAT={15:1,21:1,24:1,25:1};
+ OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0],OBJDX={19:-PYR*16,14:-CAV*16},FLAT={15:1,21:1,24:1,25:1};
 const DARTV={22:[1,0],23:[-1,0],28:[0,1],29:[0,-1]};
 const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13,torch:18},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest',18:'torch'};
 const CONN=new Set([6,7,8,9,10,11,12]),RAIL='#b07a44',RAILD='#8a5a32';
@@ -455,8 +478,9 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
    const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.14?3:r3>.9?17:2}}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
- const ent=(x,y)=>{if(x<0||y<0||x>=CS||y>=CS-1||t[y*CS+x]>=4||t[(y+1)*CS+x]>=4)return;o[y*CS+x]=14;o[(y+1)*CS+x]=0};
- if(hash(cx,cy,SEED+700)<.16)ent(2+hash(cx,cy,SEED+701)*28|0,2+hash(cx,cy,SEED+702)*26|0);
+ const ent=(x,y)=>{if(x<CAV+1||y<2*CAV+1||x>=CS-CAV-1||y>=CS-1)return;for(let yy=y-2*CAV;yy<=y+1;yy++)for(let xx=x-CAV;xx<=x+CAV;xx++)if(t[yy*CS+xx]>=4)return;
+  for(let yy=y-2*CAV-1;yy<=y+1;yy++)for(let xx=x-CAV-1;xx<=x+CAV+1;xx++)o[yy*CS+xx]=0;for(let yy=y-2*CAV;yy<=y;yy++)for(let xx=x-CAV;xx<=x+CAV;xx++)o[yy*CS+xx]=20;o[y*CS+x]=14};
+ if(hash(cx,cy,SEED+700)<.16)ent(CAV+1+hash(cx,cy,SEED+701)*(CS-2*CAV-2)|0,2*CAV+1+hash(cx,cy,SEED+702)*(CS-2*CAV-2)|0);
  if(SX+4>>5==cx&&SY-6>>5==cy)ent(SX+4&31,SY-6&31);
  if(hash(cx,cy,SEED+800)<.015&&Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>90){const px=PYR+1+hash(cx,cy,SEED+801)*(CS-2*PYR-2)|0,py=2*PYR+1+hash(cx,cy,SEED+802)*(CS-2*PYR-2)|0;let ok=1;
   for(let y=py-2*PYR;y<=py+1&&ok;y++)for(let x=px-PYR;x<=px+PYR;x++)if(t[y*CS+x]>=5){ok=0;break}
@@ -1078,7 +1102,8 @@ function runCmd(raw){let c=raw.trim();if(!c)return;if(!c.startsWith('/')){toast(
    if(tt>5||o==19||o==20||o==14)continue;if(d<r){setObj(x,y,0);setTile(x,y,5);w++}else if(d<r+1.2&&tt<5){if(o==1||o==2)setObj(x,y,0);setTile(x,y,4)}}
   for(const d of dinos)if(tileAt(d.x/T|0,d.y/T|0)==5)d.x=ptx*T+8+(d.x<ptx*T?-1:1)*(n+2)*T;
   burst(cx*T+8,cy*T+8,'#8ac8f0',16);devToggle(false);toast((R>4?'Lake':'Pond')+' spawned to the north');return}
- if(norm(lc)=='spawncave'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x,y-1))return;setObj(x,y,14);setObj(x,y+1,0);burst(x*T+8,y*T+8,'#9a9aa4',8);devToggle(false);toast('Cave entrance spawned to the north');return}
+ if(norm(lc)=='spawncave'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x-CAV-1,y-2*CAV-1)||!inb(x+CAV+1,y))return;for(let yy=y-2*CAV-1;yy<=y+1;yy++)for(let xx=x-CAV-1;xx<=x+CAV+1;xx++)if(!(xx==ptx&&yy==pty))setObj(xx,yy,0);
+  for(let yy=y-2*CAV;yy<=y;yy++)for(let xx=x-CAV;xx<=x+CAV;xx++)setObj(xx,yy,20);setObj(x,y,14);burst(x*T+8,y*T+8,'#9a9aa4',8);devToggle(false);toast('Cave entrance spawned to the north');return}
  if(norm(lc)=='spawnpyramid'){if(!surf())return;const x=ptx,y=pty-2;if(!inb(x-PYR-1,y-2*PYR-1)||!inb(x+PYR+1,y))return;for(let yy=y-2*PYR-1;yy<=y+1;yy++)for(let xx=x-PYR-1;xx<=x+PYR+1;xx++)if(!(xx==ptx&&yy==pty))setObj(xx,yy,0);
   for(let yy=y-2*PYR;yy<=y;yy++)for(let xx=x-PYR;xx<=x+PYR;xx++)setObj(xx,yy,20);setObj(x,y,19);burst(x*T+8,y*T,'#e6c888',14);devToggle(false);toast('Pyramid spawned to the north');return}
  if(lc.startsWith('spawn')){let q=c.slice(5).trim(),n=1;const m=q.match(/\s+(\d+)$/);if(m){n=Math.max(1,Math.min(999,+m[1]));q=q.slice(0,m.index)}q=norm(q);
@@ -1102,7 +1127,7 @@ function frame(now){if(cv.clientWidth+"x"+cv.clientHeight+"@"+(devicePixelRatio|
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
- for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o)L.push({y:FLAT[o]?y*T:y*T+16,i:o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]})}
+ for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]})}
  const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(Math.round(x)-w,Math.round(y)-1,w*2,2)};
  for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:Math.round(o.x)-8,dy:Math.round(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
  if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:Math.round(pl.x)-8,dy:Math.round(pl.y)-14,s:5,e:pl});
