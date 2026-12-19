@@ -720,16 +720,45 @@ function mgDraw(){const m=mg,g=ctx;g.setTransform(S,0,0,S,0,0);g.imageSmoothingE
  const txt=(t,x,y,sz,c,al)=>{g.font=`bold ${sz}px ui-monospace,Menlo,monospace`;g.textAlign=al||'center';g.textBaseline='middle';g.fillStyle='rgba(0,0,0,.7)';g.fillText(t,x+1,y+1);g.fillStyle=c;g.fillText(t,x,y)};
  const vign=a=>{const gr=g.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.2,VW/2,VH/2,Math.max(VW,VH)*.7);gr.addColorStop(0,`rgba(0,10,30,${a*.4})`);gr.addColorStop(1,`rgba(0,10,30,${a})`);g.fillStyle=gr;g.fillRect(0,0,VW,VH)};
  const stars=n=>'★'.repeat(n+1)+'☆'.repeat(3-n);
- // hook: soft brighten / dim pulses
- if(m.ph==0){const q=m.t/.9,v=Math.sin(q*Math.PI*3),a=Math.abs(v)*(.3-.12*q);g.fillStyle=v>0?`rgba(255,248,225,${a})`:`rgba(0,0,20,${a*1.3})`;g.fillRect(0,0,VW,VH);return}
- if(m.ph==1){const bh=Math.min(96,VH*.3),y=Math.round(VH/2-bh/2),sl=Math.min(1,m.t/.25),w=Math.round(VW*sl);
-  vign(.5);R(g,'#1c140c',0,y-3,w,bh+6);R(g,'#e8c48a',0,y-3,w,2);R(g,'#e8c48a',0,y+bh+1,w,2);
-  const gr=g.createLinearGradient(0,y,0,y+bh);gr.addColorStop(0,'#3a8ad0');gr.addColorStop(1,'#1c4a7a');g.fillStyle=gr;g.fillRect(0,y,w,bh);
-  g.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<14;i++){const wx=((i*53+m.t*30)%(VW+40))-20,wy=y+6+(i*37%(bh-12));if(wx<w)g.fillRect(Math.round(wx),Math.round(wy),10,1)}
-  if(sl>=1){const sc=Math.max(2,Math.floor(Math.min(bh*.9,VW*.4)/16)),iw=16*sc,ix=Math.round(VW*.3-iw/2+Math.sin(m.t*3)*3),iy=Math.round(y+bh/2-iw/2+Math.sin(m.t*5)*2);
-   g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(ix+iw/2,y+bh-8,iw*.35,3,0,0,7);g.fill();g.drawImage(IT[m.id].c,ix,iy,iw,iw);
-   const tx=Math.round(VW*.62);txt(IT[m.id].n.toUpperCase(),tx,y+bh*.36,Math.max(8,Math.min(16,VW/18,VW*.62/IT[m.id].n.length)),'#fff');txt('is on the line!',tx,y+bh*.6,Math.max(7,Math.min(10,VW/30)),'#ffe14d');
-   txt(stars(m.k),tx,y+bh*.82,8,'#ffd34d')}return}
+ // hook: soft brighten / dim pulses, ripples spreading from the bobber and a "!" popping over the caveman
+ if(m.ph==0){const q=m.t/.9,v=Math.sin(q*Math.PI*3),a=Math.abs(v)*(.3-.12*q);g.fillStyle=v>0?`rgba(255,248,225,${a})`:`rgba(0,0,20,${a*1.3})`;g.fillRect(0,0,VW,VH);
+  if(fish){const bx=fish.x-camX,by=fish.y-camY;g.lineWidth=1;for(let i=0;i<3;i++){const r=((m.t*1.6+i/3)%1);g.strokeStyle=`rgba(255,255,255,${.7*(1-r)})`;g.beginPath();g.ellipse(Math.round(bx)+.5,Math.round(by)+.5,3+r*16,1.5+r*7,0,0,7);g.stroke()}
+   for(let i=0;i<6;i++){const a2=i/6*6.283+m.t*3,r=4+m.t*14;R(g,'#dff4ff',Math.round(bx+Math.cos(a2)*r),Math.round(by-Math.abs(Math.sin(a2))*r*.6-m.t*6),1,1)}}
+  const pop=Math.min(1,m.t/.18),s2=pop<1?pop*1.3:1+Math.sin(m.t*18)*.08,px=Math.round(pl.x-camX),py=Math.round(pl.y-camY-30-Math.abs(Math.sin(m.t*9))*2);
+  g.save();g.translate(px,py);g.scale(s2,s2);R(g,'#2a1a0c',-6,-9,12,16);R(g,'#fff',-5,-8,10,14);R(g,'#2a1a0c',-1,7,3,2);R(g,'#fff',0,6,2,2);R(g,'#e83a2a',-1,-6,2,7);R(g,'#e83a2a',-1,3,2,2);g.restore();return}
+ // banner: a framed underwater window slides in, fish in a rotating spotlight, name types out
+ if(m.ph==1){const bh=Math.min(104,VH*.32),y=Math.round(VH/2-bh/2),q=Math.min(1,m.t/.35),ob=1+2.4*(q-1)**3+1.4*(q-1)**2,ox=Math.round(-(1-ob)*VW),T1=m.t;
+  const RC=['#bfe8ff','#7dff9a','#c08cff','#ffd34d'][Math.min(3,m.k)],deep=['#1c4a7a','#14503c','#3a1c6a','#5a3a0a'][Math.min(3,m.k)];
+  vign(.55*q);g.save();g.translate(ox,0);
+  // water
+  const gr=g.createLinearGradient(0,y,0,y+bh);gr.addColorStop(0,'#4aa0e0');gr.addColorStop(.6,'#24609c');gr.addColorStop(1,deep);g.fillStyle=gr;g.fillRect(0,y,VW,bh);
+  g.save();g.beginPath();g.rect(0,y,VW,bh);g.clip();
+  g.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<6;i++){const rx=((i*71+T1*14)%(VW+60))-30;g.beginPath();g.moveTo(rx,y);g.lineTo(rx+12,y);g.lineTo(rx-14,y+bh);g.lineTo(rx-26,y+bh);g.fill()}
+  for(let i=0;i<22;i++){const bx=(i*97%VW)+Math.sin(T1*2+i)*3,by=y+bh-((i*29+T1*(14+i%5*6))%(bh+10));R(g,'rgba(223,244,255,.5)',Math.round(bx),Math.round(by),i%3?1:2,i%3?1:2)}
+  R(g,'#c8a868',0,y+bh-6,VW,6);R(g,'#b09050',0,y+bh-6,VW,1);
+  for(let j=0;j*13<VW;j++){if(j%3==1)continue;const bx=j*13+(j*7%5),hh=10+(j*5%9);for(let k=0;k<hh;k+=2){const sx=Math.round(Math.sin(T1*2+k*.3+j)*(k/hh)*3);R(g,j%2?'#2f7a3e':'#3a8a4a',bx+sx,y+bh-6-k,2,2)}}
+  // spotlight + rotating rays behind the fish
+  const sc=Math.max(2,Math.floor(Math.min(bh*.78,VW*.36)/16)),iw=16*sc,fcx=Math.round(VW*.3),fcy=Math.round(y+bh/2);
+  g.save();g.translate(fcx,fcy);g.rotate(T1*.6);g.fillStyle=RC;g.globalAlpha=.18;for(let i=0;i<10;i++){g.rotate(Math.PI/5);g.beginPath();g.moveTo(0,0);g.lineTo(-5,-bh);g.lineTo(5,-bh);g.fill()}g.restore();
+  const sg=g.createRadialGradient(fcx,fcy,2,fcx,fcy,iw*.75);sg.addColorStop(0,RC);sg.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=.45;g.fillStyle=sg;g.fillRect(fcx-iw,fcy-iw,iw*2,iw*2);g.globalAlpha=1;
+  // fishing line down to the fish, which wriggles
+  const fy=Math.round(fcy-iw/2+Math.sin(T1*5)*2),fx=Math.round(fcx-iw/2+Math.sin(T1*3)*3);
+  g.strokeStyle='rgba(240,240,240,.8)';g.lineWidth=1;g.beginPath();g.moveTo(fcx+.5+Math.sin(T1*7)*2,y);g.quadraticCurveTo(fcx+6+Math.sin(T1*6)*4,y+(fy-y)/2,fx+iw*.75,fy+iw*.42);g.stroke();
+  g.save();g.translate(fx+iw/2,fy+iw/2);g.rotate(Math.sin(T1*9)*.12);g.drawImage(IT[m.id].c,-iw/2,-iw/2,iw,iw);g.restore();
+  // sparkles
+  for(let i=0;i<5;i++){const ph=(T1*1.3+i*.37)%1,sx=fcx+Math.cos(i*2.1)*iw*.6,sy=fcy+Math.sin(i*2.9)*iw*.45;if(ph<.5){const z=ph<.25?1:2;R(g,'#fff',Math.round(sx)-z,Math.round(sy),2*z+1,1);R(g,'#fff',Math.round(sx),Math.round(sy)-z,1,2*z+1)}}
+  // shine sweeping across once it lands
+  if(T1>.35&&T1<.8){const sx=(T1-.35)/.45*(VW+80)-40;g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.moveTo(sx,y);g.lineTo(sx+18,y);g.lineTo(sx-6,y+bh);g.lineTo(sx-24,y+bh);g.fill()}
+  g.restore();
+  // wooden frame top and bottom, like the reel panel
+  for(const yy of[y-6,y+bh]){R(g,'#2b1a0d',0,yy-1,VW,8);R(g,'#8a5a32',0,yy,VW,6);R(g,'#b07a48',0,yy,VW,1);R(g,'#5e3719',0,yy+5,VW,1);for(let i=8;i<VW;i+=24){R(g,'#6a4222',i,yy+1,1,4);R(g,'#c8ccd4',i+4,yy+2,2,2);R(g,'#6e6e78',i+5,yy+3,1,1)}}
+  // text: name types out, "on the line" bounces letter by letter, stars pop in
+  const tx=Math.round(VW*.65),nm=IT[m.id].n.toUpperCase(),tt=Math.max(0,T1-.3),shown=nm.slice(0,Math.floor(tt*28)),nsz=Math.max(8,Math.min(16,VW/18,VW*.6/nm.length));
+  g.font=`bold ${nsz}px ui-monospace,Menlo,monospace`;const nw=g.measureText(nm).width;txt(shown,tx-nw/2,y+bh*.32,nsz,'#fff','left');
+  if(tt>nm.length/28){const L='is on the line!',sz=Math.max(7,Math.min(10,VW/30));g.font=`bold ${sz}px ui-monospace,Menlo,monospace`;const lw=g.measureText(L).width,cw=lw/L.length;
+   for(let i=0;i<L.length;i++)txt(L[i],tx-lw/2+i*cw+cw/2,y+bh*.56+Math.round(Math.sin(T1*10-i*.6)*1.5),sz,'#ffe14d')}
+  const st=stars(m.k);for(let i=0;i<4;i++){const ts=T1-.75-i*.12;if(ts<0)continue;const z=Math.min(1,ts/.12),zz=z<1?z*1.4:1;g.save();g.translate(tx-21+i*14,Math.round(y+bh*.8));g.scale(zz,zz);txt(st[i],0,0,10,i<=m.k?RC:'#8a8a96');g.restore()}
+  g.restore();return}
  const H=Math.round(Math.min(160,VH*.5)),W=28,cx=VW/2,x=Math.round(cx-W/2-8),y=Math.round(VH/2-H/2+6),d=m.d,t=m.t+(m.ph==3?9:0);
  if(m.ph==3){vign(.75);const q=Math.min(1,m.t/.3),sc=Math.max(2,Math.floor(Math.min(VW*.35,90)/16));
   if(m.won){const pop=q<1?q*1.15:1+Math.sin(m.t*6)*.04,iw=Math.round(16*sc*pop),ix=Math.round(cx-iw/2),iy=Math.round(VH/2-iw/2-10);
