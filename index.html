@@ -525,6 +525,21 @@ rec(['T T','TCT','TTT'],{T:'stone',C:'coal'},'fireplace');
 rec(['WTW','WCW','WWW'],{W:'wood',T:'stone',C:'coal'},'filter');
 // ---------- world: 128x128 chunks of 32x32 tiles = 4096x4096 tiles ----------
 const CS=32,NC=128,WTL=CS*NC,CPX=CS*T,WPX=WTL*T,SX=WTL/2,SY=WTL/2;
+// rain/snow particles live in screen space but shift with the camera so they feel part of the world
+const WP=[],SPL=[];let wLast=0,wCam=null;
+function weatherDraw(g,a){const snow=curB==3,dt=Math.min(.05,nowT-wLast||0);wLast=nowT;
+ const cam=[camX,camY];if(wCam){const dx=cam[0]-wCam[0],dy=cam[1]-wCam[1];if(Math.abs(dx)<200&&Math.abs(dy)<200){for(const p of WP){p.x-=dx;p.y-=dy;p.ly-=dy}for(const p of SPL){p.x-=dx;p.y-=dy}}}wCam=cam;
+ const want=Math.round((snow?230:260)*a),wind=(snow?.35:.18)+.12*Math.sin(nowT*.31)+.06*Math.sin(nowT*1.7+1),spawn=(p,top)=>{p.z=.35+Math.random()*.65;p.x=Math.random()*(VW+80)-40-(top?wind*80:0);p.y=top?-10-Math.random()*40:Math.random()*VH;p.ly=VH*(.15+Math.random()*.9);p.ph=Math.random()*7;p.snow=snow;return p};
+ while(WP.length<want)WP.push(spawn({},WP.length>want*.5));if(WP.length>want)WP.length=want;
+ for(const p of WP){if(p.snow!=snow)spawn(p,0);
+  if(snow){const vy=10+26*p.z;p.y+=vy*dt;p.x+=(wind*vy+Math.sin(nowT*1.3+p.ph)*9*p.z)*dt;if(p.y>p.ly){if(Math.random()<.5)SPL.push({x:p.x,y:p.y,t:.6,snow:1});spawn(p,1)}}
+  else{const vy=200+260*p.z;p.y+=vy*dt;p.x+=wind*vy*dt;if(p.y>p.ly){SPL.push({x:p.x,y:p.y,t:.22,z:p.z});spawn(p,1)}}
+  if(p.x<-60)p.x+=VW+100;else if(p.x>VW+60)p.x-=VW+100}
+ for(let i=SPL.length-1;i>=0;i--){const s=SPL[i];s.t-=dt;if(s.t<=0){SPL.splice(i,1);continue}
+  if(s.snow){g.fillStyle=`rgba(255,255,255,${s.t})`;g.fillRect(Math.round(s.x),Math.round(s.y),1,1)}
+  else{const k=1-s.t/.22,r=1+k*3*s.z;g.fillStyle=`rgba(200,220,255,${.5*(1-k)})`;g.fillRect(Math.round(s.x-r),Math.round(s.y),1,1);g.fillRect(Math.round(s.x+r),Math.round(s.y),1,1);if(k<.4)g.fillRect(Math.round(s.x),Math.round(s.y-1-k*4),1,1)}}
+ for(const p of WP){if(snow){const sz=p.z>.85?3:p.z>.55?2:1,x=Math.round(p.x),y=Math.round(p.y);g.fillStyle=`rgba(70,90,130,${.25+.3*p.z})`;g.fillRect(x+1,y+1,sz,sz);g.fillStyle=`rgba(255,255,255,${.6+.4*p.z})`;g.fillRect(x,y,sz,sz)}
+  else{const L=3+p.z*7,vy=200+260*p.z;g.strokeStyle=`rgba(185,205,255,${.18+.42*p.z})`;g.lineWidth=p.z>.8?1.2:.8;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-wind*L,p.y-L);g.stroke()}}}
 let fires={},filt={},nowT=0,wx={rain:0,a:0,next:40,bio:0},coldT=0,curB=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
 let SEED=1337,mods={},lvl=0,cave=null,wmods=null,wdrops=[],caveRet=null,trans=null,lvlBan=0,deepest=0;const CW=48;
 const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
@@ -564,8 +579,9 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  c={k,cx,cy,t,o,b:bm,cv:null};chunks.set(k,c);spawnDinos(c);return c}
 // 0-2 dinos per chunk, species by weight; no carnivores within ~48 tiles of spawn
 function spawnDinos(c){if(lvl)return;const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
- const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,W=s=>s.diet=='C'?s.wt*1.2:s.wt,tw=pool.reduce((a,s)=>a+W(s),0); // carnivores weighted 20% higher
- for(let m=0;m<n;m++){let r=hash(cx*7+m,cy,SEED+200)*tw,s=pool[0];for(const q of pool){if((r-=W(q))<0){s=q;break}}
+ const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,W=s=>s.diet=='C'?s.wt*1.8:s.diet=='O'?s.wt*1.5:s.wt,tw=pool.reduce((a,s)=>a+W(s),0); // carnivores and omnivores weighted up
+ const hunt=pool.filter(s=>s.diet!='H'),hw=hunt.reduce((a,s)=>a+W(s),0),extra=hash(cx,cy,SEED+97)<.3?1:0; // plus a 30% chance of one extra omnivore/carnivore
+ for(let m=0;m<n+extra;m++){const P=m<n?pool:hunt;let r=hash(cx*7+m,cy,SEED+200)*(m<n?tw:hw),s=P[0];for(const q of P){if((r-=W(q))<0){s=q;break}}
   for(let j=0;j<16;j++){const x=(cx*CS+2+hash(cx,cy*9+j,SEED+300+m)*28|0)*T+8,y=(cy*CS+2+hash(cx*9+j,cy,SEED+400+m)*28|0)*T+12;
    if(!hit(x,y,s.hw,s.hh)){dinos.push({s,x,y,dir:hash(cx,cy,m)<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -1303,9 +1319,8 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  if(lvl&&mode=='play')drawDark(cx,cy);
  if(mode=='play'&&!lvl){const g=ctx;g.setTransform(S,0,0,S,0,0);const a=wx.a;
   if(curB==1){g.fillStyle='rgba(255,170,60,.07)';g.fillRect(0,0,VW,VH)}else if(curB==3){g.fillStyle='rgba(200,230,255,.10)';g.fillRect(0,0,VW,VH)}
-  if(a>.02){g.fillStyle=`rgba(20,30,50,${.2*a})`;g.fillRect(0,0,VW,VH);const n=Math.round(140*a);
-   if(curB==3){g.fillStyle='rgba(255,255,255,.85)';for(let i=0;i<n;i++){const x=((i*73.13+nowT*12+Math.sin(nowT+i)*8)%VW+VW)%VW,y=(i*91.7+nowT*(28+i%5*6))%VH;g.fillRect(Math.round(x),Math.round(y),i%3?1:2,i%3?1:2)}}
-   else{g.fillStyle='rgba(180,205,255,.55)';for(let i=0;i<n;i++){const x=((i*73.13-nowT*40)%VW+VW)%VW,y=(i*91.7+nowT*(260+i%7*20))%VH;g.fillRect(Math.round(x),Math.round(y),1,5)}}}}
+  if(a>.02){g.fillStyle=`rgba(20,30,50,${.2*a})`;g.fillRect(0,0,VW,VH)}
+  weatherDraw(g,a)}
  if(mg&&mode=='play')mgDraw();
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
