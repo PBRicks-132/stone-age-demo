@@ -171,9 +171,14 @@ const gateOpenSpr=mk(16,20,g=>{SH(g);R(g,'#c99258',3,4,2,12);R(g,'#8a5a32',4,4,1
 const doorSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#b07a44',3,2,10,20);R(g,'#c99258',3,2,10,1);[6,9].forEach(x=>R(g,'#8a5a32',x,3,1,19));R(g,'#7a4a26',3,6,10,2);R(g,'#7a4a26',3,16,10,2);R(g,'#c8ccd4',11,11,1,2);R(g,'#e8e8f0',11,11,1,1)});
 const doorOpenSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#2a1a0e',3,2,10,20);R(g,'#3a2a1a',3,18,10,4);R(g,'#b07a44',3,2,2,20);R(g,'#c99258',3,2,1,20)});
 const chestSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#8a5a32',1,5,14,9);R(g,'#b07a44',1,2,14,4);R(g,'#c99258',1,2,14,1);R(g,'#5e3719',1,6,14,1);R(g,'#5e3719',1,13,14,1);R(g,'#6e6e78',3,2,1,12);R(g,'#6e6e78',12,2,1,12);R(g,'#ffd34d',7,5,2,3);R(g,'#a07a20',7,7,2,1)});
-const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr],OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0];
-const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest'};
-const OPEN={9:10,10:9,11:12,12:11},PASS={10:1,12:1}; // gates & doors toggle; open ones can be walked through
+const caveMouth=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);ell(g,'#5c5c68',8,9,8,6);ell(g,'#8a8a96',7,7,6,4);ell(g,'#b4b4c0',5,5,2,1);ell(g,'#141010',8,11,4,4);R(g,'#141010',4,11,9,4);R(g,'#2a2420',5,13,7,1);R(g,'#3a3430',6,14,5,1)});
+const ladderDown=mk(16,16,g=>{ell(g,'#2e2621',8,9,7,6);ell(g,'#0c0a08',8,9,5,4);R(g,'#a0683a',5,3,1,9);R(g,'#a0683a',10,3,1,9);for(let y=4;y<12;y+=3)R(g,'#c99258',5,y,6,1);R(g,'rgba(0,0,0,.5)',5,10,6,3)});
+const ladderUp=mk(16,24,g=>{R(g,'rgba(255,240,200,.12)',3,0,10,22);R(g,'#7a4a26',3,0,2,22);R(g,'#7a4a26',11,0,2,22);for(let y=2;y<22;y+=4)R(g,'#c99258',3,y,10,1);R(g,'rgba(0,0,0,.3)',2,21,12,3)});
+const torchSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',6,14,5,2);R(g,'#7a4a26',7,6,2,9);R(g,'#5e3719',8,6,1,9);R(g,'#2a2a2a',6,5,4,2);ell(g,'#ff8a20',8,3,2,3);ell(g,'#ffd34d',8,4,1,2);R(g,'#fff6c0',8,4,1,1)});
+const coalOre=ore([['#151515',4,7],['#222',9,6],['#151515',6,10],['#222',10,9],['#151515',7,5],['#111',5,9]]);
+const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr],OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,0,0,-8,0,0];
+const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13,torch:18},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest',18:'torch'};
+const OPEN={9:10,10:9,11:12,12:11},PASS={10:1,12:1,14:1,15:1,16:1,18:1}; // gates & doors toggle; open ones can be walked through
 // player: dirs 0 down,1 up,2 left,3 right; frames 0 idle,1,2 walk
 const SK='#e2a373',HR='#45280f',TU='#b5702f',FU='#ecd09a',DK='#2a1a0e',WD='#7a4a26';
 function man(g,d,f){const l=f==1?-1:0,r=f==2?-1:0;
@@ -245,10 +250,37 @@ const INFO=[
  {len:'~7 m',mass:'~400 kg',fact:'There is no evidence it had a neck frill or spat venom; both were invented for the movie Jurassic Park.'},
  {len:'~12 m',mass:'~8 t',fact:'It had one of the strongest bites of any land animal ever, estimated at over 35,000 newtons.'}];
 SP.forEach((s,i)=>Object.assign(s,INFO[i],{fe:{5:2,6:2,7:2}[i]||0}));
+// ---------- aliens (caves only) ----------
+const blob=(g,f,p,eye)=>{const h=f==1?4:f==2?6:5,w=f==1?7:f==2?5:6;ell(g,p.c,8,15-h,w,h);R(g,p.d,8-w+1,15,2*w-1,1);ell(g,p.b,6,13-h-1,2,1);if(eye)return 15-2*h;R(g,EY,9,13-h,1,2);R(g,EY,12,13-h,1,2);return 0};
+const AL=[
+ {n:'Glorp',lvl:1,w:16,h:16,hw:5,hh:3,hp:4,spd:24,dmg:1,p:{c:'#6ad05a',d:'#3a8a3a',b:'#c8ffb0'},fact:'Glorps absorb whatever they bump into. Scientists (cavemen) recommend not bumping into them.',draw(g,f,p){blob(g,f,p)}},
+ {n:'Zib',lvl:2,w:16,h:16,hw:5,hh:3,hp:6,spd:28,dmg:1,p:{c:'#a06ad8',d:'#6a3a9a',b:'#e0c0ff'},fact:'The eye on its stalk can turn all the way around, so sneaking up on a Zib is nearly impossible.',draw(g,f,p){const top=blob(g,f,p,1);line(g,p.d,10,top+3,11,top-1);ell(g,'#fff',11,top-2,2,2);R(g,EY,12,top-2,1,1)}},
+ {n:'Skitter',lvl:3,w:24,h:16,hw:6,hh:3,hp:6,spd:50,dmg:1,p:{c:'#3ac0c8',d:'#1a7a80',b:'#b0f0f0'},fact:'Skitters run on six legs and never seem to stop. They are faster than you, so stand your ground.',draw(g,f,p){
+  legs(g,p.d,[6,10,14],11,4,f,1);ell(g,p.c,11,9,7,3);R(g,p.b,6,7,8,1);ell(g,p.c,19,8,3,3);line(g,p.d,20,5,23,1);line(g,p.d,18,5,19,1);R(g,'#ff4a4a',20,7,1,1);R(g,'#ff4a4a',21,8,1,1)}},
+ {n:'Grey',lvl:4,w:16,h:24,hw:4,hh:3,hp:10,spd:34,dmg:2,p:{c:'#b8c0c8',d:'#7a828a',b:'#e0e6ea'},fact:'Greys carry no weapons, but their grip is strong enough to crush stone.',draw(g,f,p){
+  legs(g,p.d,[6,9],18,6,f,2);R(g,p.c,6,11,5,8);R(g,p.d,5,12,1,5);R(g,p.d,11,12,1,5);ell(g,p.c,9,6,5,5);R(g,p.b,6,2,4,1);R(g,EY,10,5,3,3);R(g,EY,7,6,2,2);R(g,'#fff',11,5,1,1)}},
+ {n:'Driftling',lvl:5,w:16,h:24,hw:5,hh:3,hp:12,spd:40,dmg:2,p:{c:'#e07ac0',d:'#a04a88',b:'#ffd0f0'},fact:'Driftlings float on pockets of gas inside their bells. They sting with trailing tentacles.',draw(g,f,p){
+  const o=f==1?1:f==2?-1:0;ell(g,p.c,8,8+o,6,5);R(g,p.b,5,5+o,4,1);R(g,p.d,3,12+o,11,1);for(const x of[4,7,10,12])line(g,p.d,x,13+o,x+((x+f)%3)-1,21+o);R(g,'#fff',9,8+o,1,1);R(g,'#fff',12,8+o,1,1)}},
+ {n:'Crawler',lvl:6,w:24,h:16,hw:7,hh:3,hp:16,spd:38,dmg:2,p:{c:'#d0503a',d:'#8a2a1a',b:'#ff9a7a'},fact:'A Crawler\'s shell is harder than copper. Hit it with your best weapon.',draw(g,f,p){
+  legs(g,p.d,[5,8,13,16],12,4,f,1);ell(g,p.c,11,9,8,4);R(g,p.b,6,6,9,1);ell(g,p.c,21,8,2,2);R(g,p.c,22,5,2,2);R(g,p.d,23,6,1,1);line(g,p.d,14,5,15,2);line(g,p.d,17,5,18,2);R(g,EY,15,1,1,1);R(g,EY,18,1,1,1)}},
+ {n:'Cyclops',lvl:7,w:24,h:28,hw:6,hh:4,hp:24,spd:30,dmg:3,p:{c:'#e08a3a',d:'#9a5420',b:'#ffc890'},fact:'Its single huge eye sees heat, so it can find you in total darkness.',draw(g,f,p){
+  legs(g,p.d,[8,14],21,7,f,3);ell(g,p.c,12,14,8,8);R(g,p.b,7,8,6,1);R(g,p.d,3,13,2,7);R(g,p.d,19,13,2,7);ell(g,'#fff',14,11,3,3);ell(g,EY,15,11,1,1);R(g,'#4a2a12',11,17,7,2);R(g,'#fff',12,17,1,1);R(g,'#fff',15,17,1,1);R(g,HN,7,5,2,2);R(g,HN,16,5,2,2)}},
+ {n:'Shade',lvl:8,w:16,h:24,hw:5,hh:3,hp:22,spd:54,dmg:3,p:{c:'#4a2a7a',d:'#2a1a4a',b:'#7a5ab0'},fact:'Shades are mostly shadow. You only see them clearly when they are right next to you.',draw(g,f,p){
+  g.globalAlpha=.85;ell(g,p.c,8,9,6,7);R(g,p.c,2,9,13,9);for(let x=2;x<15;x+=3)R(g,p.d,x,18+((x+f)%3),2,2);R(g,p.b,4,4,3,1);g.globalAlpha=1;R(g,'#7ff8ff',9,8,2,1);R(g,'#7ff8ff',12,8,2,1)}},
+ {n:'Mantis',lvl:9,w:24,h:32,hw:6,hh:4,hp:32,spd:48,dmg:4,p:{c:'#5ab048',d:'#2f7a2a',b:'#b0f0a0'},fact:'Mantises strike with scythe arms faster than you can blink. Keep your armor in good shape.',draw(g,f,p){
+  legs(g,p.d,[8,12],23,9,f,1);ell(g,p.c,8,20,5,4);R(g,p.c,11,10,3,11);ell(g,p.b,6,14,3,5);ell(g,p.c,15,7,3,3);R(g,'#ffe14d',16,6,2,2);line(g,p.d,13,12,20,9,1);line(g,p.d,20,9,19,17,1);line(g,p.d,17,4,19,0);line(g,p.d,15,4,14,0)}},
+ {n:'Overmind',lvl:10,w:32,h:32,hw:9,hh:5,hp:50,spd:34,dmg:5,p:{c:'#e890a8',d:'#a85068',b:'#ffd0dc'},fact:'The Overmind is the oldest thing in the caves. Some say the other aliens follow its thoughts.',draw(g,f,p){
+  for(let i=0;i<5;i++){const x=8+i*4,o=((i+f)%3)-1;line(g,'#8a3a58',x,19,x+o*2,30,2)}ell(g,p.c,16,12,11,9);ell(g,p.b,12,7,4,2);
+  for(const[x0,y0,x1,y1]of[[8,9,12,14],[14,5,15,12],[20,7,18,14],[24,11,21,17],[10,15,15,18]])line(g,p.d,x0,y0,x1,y1);ell(g,'#fff',21,13,3,3);ell(g,'#c02040',22,13,1,1)}}];
+AL.forEach((s,i)=>{s.diet='C';s.alien=1;s.wt=1;s.fe=0;s.drops=[[i<5?'copper':'iron',1+(i%5>2)],...(i>=3?[['coal',1]]:[])];s.fr=[0,1,2].map(f=>mk(s.w,s.h,g=>s.draw(g,f,s.p)));s.fl=s.fr.map(flip)});
 // sand + water tiles
 const sand=mk(16,16,g=>{R(g,'#e0c68a',0,0,16,16);for(let i=0;i<8;i++)R(g,rnd()<.5?'#cdb070':'#efd9a4',rnd()*15|0,rnd()*15|0,1,1)});
 const water=mk(16,16,g=>{R(g,'#3a7cc2',0,0,16,16);for(let i=0;i<3;i++){const x=rnd()*11|0,y=2+rnd()*12|0;R(g,'#5e9ee0',x,y,4,1);R(g,'#2f69a8',x+1,y+1,3,1)}});
-const TILES=[...grass,sand,water];
+const caveFloor=[0,1].map(v=>mk(16,16,g=>{R(g,'#4a4038',0,0,16,16);for(let i=0;i<10;i++)R(g,rnd()<.5?'#56493f':'#3e352e',rnd()*15|0,rnd()*15|0,rnd()<.4?2:1,1);if(v)ell(g,'#5e5248',4+rnd()*8|0,4+rnd()*8|0,1,1)}));
+const caveTop=mk(16,16,g=>{R(g,'#1e1916',0,0,16,16);for(let i=0;i<6;i++)R(g,'#2a2320',rnd()*14|0,rnd()*14|0,2,1)});
+const caveFace=mk(16,16,g=>{R(g,'#5a4c40',0,0,16,16);R(g,'#6e5e50',0,0,16,2);R(g,'#2a221d',0,14,16,2);for(let i=0;i<4;i++){const x=rnd()*14|0;R(g,'#463a30',x,2+rnd()*6|0,1,5)}R(g,'#7a6a5a',2+rnd()*10|0,3,2,1)});
+const TILES=[...grass,sand,water,...caveFloor,caveTop,caveFace]; // 6,7 cave floor · 8 cave wall top · 9 cave wall face
+const SOLIDT=t=>t==5||t>=8;
 // ---------- items ----------
 const MATS=['wood','stone','copper','iron'],MN=['Wood','Stone','Copper','Iron'],HC=['#b07a44','#9a9aa4','#d8803e','#c8ccd4'],HD=['#7a4a26','#6a6a74','#a0542a','#8a8e98']; // WD (wood brown) comes from the player palette above
 const IT={},ITL=[];
@@ -284,8 +316,12 @@ item('backpack','Backpack',1,g=>{R(g,'#5e3719',4,1,2,3);R(g,'#5e3719',10,1,2,3);
 item('rod','Fishing Rod',1,g=>{line(g,'#7a4a26',2,14,12,2,1);line(g,'#a0683a',3,14,13,2,1);line(g,'#e8dcc0',13,3,13,12,1);R(g,'#e05a4a',12,12,2,2)},{tool:'rod',grp:'Gear',info:'Face water and press the action button to cast. When a fish bites, hold the screen (or Space) to lift the green bar and keep the fish inside it until the meter fills.'});
 const FISH=[['minnow','Minnow',1,55,'#9ab0b8',4,2,'Tiny but easy to catch — a quick snack.'],['gar','Gar',2,28,'#7a9a5a',6,2,'Gars have been around for about 100 million years and can gulp air at the surface.'],
  ['sturgeon','Sturgeon',3,13,'#6a6e78',6,3,'Sturgeons date back roughly 200 million years, and some live for over 100 years.'],['coelacanth','Coelacanth',5,4,'#3a5a8a',6,3,'Thought extinct for 66 million years until a fisherman caught one off South Africa in 1938.']];
-FISH.forEach(([id,n,heal,wt,c,rx,ry,fact])=>item(id,n,16,g=>{ell(g,c,8,8,rx,ry);R(g,c,8-rx-2,8-ry,2,ry*2+1);R(g,'rgba(255,255,255,.35)',8-rx+2,8+ry-1,rx*2-3,1);R(g,'#111',8+rx-2,7,1,1);R(g,'rgba(0,0,0,.25)',7,8-ry-1,3,1);
- if(id=='gar')R(g,c,8+rx,8,3,1);if(id=='sturgeon')for(let x=4;x<12;x+=2)R(g,'#d0d0d8',x,8-ry,1,1);if(id=='coelacanth')[[5,7],[8,9],[10,6],[6,10]].forEach(([x,y])=>R(g,'#dfe8f0',x,y,1,1))},
+const CFISH=[['blindfish','Blind Cavefish',2,45,'#e8d0d0',5,2,'Blind cavefish lost their eyes over thousands of generations in total darkness. They find food by feeling movement in the water.'],
+ ['glowfin','Glowfin',3,30,'#3a9a9a',5,3,'Its fins glow a faint blue-green — the only light in most underground lakes.'],
+ ['cave_eel','Cave Eel',4,17,'#4a4a5a',7,1,'Cave eels can wait for months in rock cracks between meals.'],
+ ['crystal_carp','Crystal Carp',6,8,'#9a7ad0',6,3,'Tiny mineral crystals grow on its scales. Nobody knows whether the aliens brought it here.']];
+[...FISH,...CFISH].forEach(([id,n,heal,wt,c,rx,ry,fact])=>item(id,n,16,g=>{ell(g,c,8,8,rx,ry);R(g,c,8-rx-2,8-ry,2,ry*2+1);R(g,'rgba(255,255,255,.35)',8-rx+2,8+ry-1,rx*2-3,1);R(g,'#111',8+rx-2,7,1,1);R(g,'rgba(0,0,0,.25)',7,8-ry-1,3,1);
+ if(id=='gar')R(g,c,8+rx,8,3,1);if(id=='sturgeon')for(let x=4;x<12;x+=2)R(g,'#d0d0d8',x,8-ry,1,1);if(id=='coelacanth')[[5,7],[8,9],[10,6],[6,10]].forEach(([x,y])=>R(g,'#dfe8f0',x,y,1,1));if(id=='blindfish')R(g,'#f4e4e4',8+rx-2,7,1,1);if(id=='glowfin'){R(g,'#9ff8ff',8-rx-2,8-ry,2,ry*2+1);R(g,'#9ff8ff',7,8-ry-1,3,1)}if(id=='crystal_carp')[[5,5],[8,4],[11,5]].forEach(([x,y])=>{R(g,'#e0d0ff',x,y,1,2);R(g,'#fff',x,y,1,1)})},
  {food:heal,fishWt:wt,grp:'Food',fact,info:`Catch it with a fishing rod. Eat it (select it and press the action button) to heal ${heal/2} heart${heal>2?'s':''}.`}));
 item('table','Crafting Table',64,g=>g.drawImage(tableSpr,0,0),{place:5,grp:'Gear',info:'Place it on the ground, then face it and press the action button (or tap it) to use the 3×3 grid.'});
 const WT={club:{n:'Club',dmg:2,reach:11,cd:.55,f:'Clubs are among the oldest weapons; a simple heavy branch needs almost no shaping.'},
@@ -317,7 +353,7 @@ rec(['SLL',' LL','SLL'],{S:'sinew',L:'leather'},'backpack');
 rec(['  W',' WS','W S'],{W:'wood',S:'sinew'},'rod');
 // ---------- world: 128x128 chunks of 32x32 tiles = 4096x4096 tiles ----------
 const CS=32,NC=128,WTL=CS*NC,CPX=CS*T,WPX=WTL*T,SX=WTL/2,SY=WTL/2;
-let SEED=1337,mods={};
+let SEED=1337,mods={},lvl=0,cave=null,wmods=null,wdrops=[],caveRet=null,trans=null,lvlBan=0,deepest=0;const CW=48;
 const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t);
 const vn=(x,y,s)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=sm(x-xi),yf=sm(y-yi),a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*xf+(c-a)*yf+(a-b-c+d)*xf*yf};
@@ -327,6 +363,8 @@ const height=(x,y)=>{const d=Math.hypot(x-SX,y-SY);return Math.max(fbm(x,y,SEED,
 const chunks=new Map(),dinos=[];
 function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  const t=new Uint8Array(CS*CS),o=new Uint8Array(CS*CS);
+ if(lvl){for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x;if(wx<CW&&wy<CW){t[i]=cave.t[wy*CW+wx];o[i]=cave.o[wy*CW+wx]}else t[i]=8}
+  const m=mods[k];if(m)for(const i in m)o[i]=m[i];c={k,cx,cy,t,o,cv:null};chunks.set(k,c);return c}
  for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const wx=cx*CS+x,wy=cy*CS+y,i=y*CS+x,h=height(wx,wy);
   if(h<.3){t[i]=5;continue}if(h<.34){t[i]=4;continue}
   const r=hash(wx,wy,SEED+3);t[i]=r<.75?0:r<.9||fbm(wx,wy,SEED+20,12)<.55?1:2+(r*1e3|0)%2;
@@ -334,23 +372,57 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   const r2=hash(wx,wy,SEED+9);
   if(r2<(fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:.015))o[i]=1;            // forests
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
-   const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.22?3:2}}
+   const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.22?3:r3>.9?17:2}}
+ // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
+ const ent=(x,y)=>{if(x<0||y<0||x>=CS||y>=CS-1||t[y*CS+x]>=4||t[(y+1)*CS+x]>=4)return;o[y*CS+x]=14;o[(y+1)*CS+x]=0};
+ if(hash(cx,cy,SEED+700)<.16)ent(2+hash(cx,cy,SEED+701)*28|0,2+hash(cx,cy,SEED+702)*26|0);
+ if(SX+4>>5==cx&&SY-6>>5==cy)ent(SX+4&31,SY-6&31);
  const m=mods[k];if(m)for(const i in m)o[i]=m[i];
  c={k,cx,cy,t,o,cv:null};chunks.set(k,c);spawnDinos(c);return c}
 // 0-2 dinos per chunk, species by weight; no carnivores within ~48 tiles of spawn
-function spawnDinos(c){const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
+function spawnDinos(c){if(lvl)return;const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
  const n=hash(cx,cy,SEED+99)<.75?1+(hash(cx,cy,SEED+98)<.4):0,tw=pool.reduce((a,s)=>a+s.wt,0);
  for(let m=0;m<n;m++){let r=hash(cx*7+m,cy,SEED+200)*tw,s=pool[0];for(const q of pool){if((r-=q.wt)<0){s=q;break}}
   for(let j=0;j<16;j++){const x=(cx*CS+2+hash(cx,cy*9+j,SEED+300+m)*28|0)*T+8,y=(cy*CS+2+hash(cx*9+j,cy,SEED+400+m)*28|0)*T+12;
    if(!hit(x,y,s.hw,s.hh)){dinos.push({s,x,y,dir:hash(cx,cy,m)<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function buildCave(L){const r=rng(SEED*31+L*7919),t=new Uint8Array(CW*CW).fill(8),o=new Uint8Array(CW*CW),I=(x,y)=>y*CW+x,ok=(x,y)=>x>1&&y>1&&x<CW-2&&y<CW-2;
+ const sx=CW/2-6+(r()*12|0),sy=CW-6,dig=(x,y,rr)=>{for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++)if(dx*dx+dy*dy<=rr*rr+.5&&ok(x+dx,y+dy))t[I(x+dx,y+dy)]=6};
+ dig(sx,sy,2);dig(sx,sy+1,1);
+ for(let w=0;w<5;w++){let x=sx,y=sy-1,d=r()*4|0;for(let n=0;n<320;n++){if(r()<.28)d=r()*4|0;const[ux,uy]=[[0,-1],[1,0],[0,1],[-1,0]][d];if(ok(x+ux,y+uy)){x+=ux;y+=uy}else d=r()*4|0;dig(x,y,r()<.08?2:r()<.5?1:0)}}
+ // distances from the arrival tile
+ const D=new Int16Array(CW*CW).fill(-1),q=[[sx,sy+1]];D[I(sx,sy+1)]=0;
+ for(let h=0;h<q.length;h++){const[x,y]=q[h];for(const[ux,uy]of[[0,1],[0,-1],[1,0],[-1,0]]){const nx=x+ux,ny=y+uy;if(ok(nx,ny)&&t[I(nx,ny)]==6&&D[I(nx,ny)]<0){D[I(nx,ny)]=D[I(x,y)]+1;q.push([nx,ny])}}}
+ let far=q[q.length-1];
+ // underground lake (~45% of levels): carve a room, flood its middle
+ let lake=null;if(r()<.45){const cand=q.filter(([x,y])=>D[I(x,y)]>8&&Math.hypot(x-far[0],y-far[1])>8);if(cand.length){const[lx,ly]=cand[r()*cand.length|0];dig(lx,ly,5);
+  for(let dy=-3;dy<=3;dy++)for(let dx=-4;dx<=4;dx++)if(dx*dx/16+dy*dy/9<=1&&ok(lx+dx,ly+dy))t[I(lx+dx,ly+dy)]=5;lake=[lx,ly]}}
+ for(let i=0;i<CW*CW;i++)if(t[i]==6&&r()<.4)t[i]=7;
+ o[I(sx,sy)]=16;o[I(far[0],far[1])]=15;
+ // rocks and ores, richer deeper down
+ const cu=.12+Math.min(L,10)*.015,fe=L>=3?.04+Math.min(L,10)*.015:0,co=.22;
+ for(let y=2;y<CW-2;y++)for(let x=2;x<CW-2;x++){const i=I(x,y);if(t[i]!=6&&t[i]!=7||o[i]||Math.hypot(x-sx,y-sy)<4||Math.hypot(x-far[0],y-far[1])<2)continue;
+  if(r()<.1){const v=r();o[i]=v<fe?4:v<fe+cu?3:v<fe+cu+co?17:2}}
+ for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=I(x,y);if(t[i]==8&&y<CW-1&&t[I(x,y+1)]!=8&&t[I(x,y+1)]!=9)t[i]=9}
+ return{t,o,sx,sy,far,lake,reach:q.filter(([x,y])=>D[I(x,y)]>10)}}
+function spawnAliens(L){const pool=AL.filter(a=>a.lvl<=L&&a.lvl>=Math.min(L,10)-3),n=Math.min(24,6+L),r=rng(SEED+L*131);
+ for(let m=0;m<n&&cave.reach.length;m++){const s=pool[r()*pool.length|0],[x,y]=cave.reach[r()*cave.reach.length|0],px=x*T+8,py=y*T+12;
+  if(!hit(px,py,s.hw,s.hh))dinos.push({s,x:px,y:py,dir:r()<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:-1,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0})}}
+function modeLabel(){$('mode').textContent=[sv&&sv.mode=='creative'?'CREATIVE':'',lvl?'CAVE · LEVEL '+lvl:''].filter(Boolean).join(' · ')}
+function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeInv();setBuild(false);fish=null;
+  if(!lvl){caveRet={x:etx*T+8,y:(ety+1)*T+10};wmods=mods;wdrops=drops.splice(0)}else drops.length=0;
+  mods={};lvl=L;deepest=Math.max(deepest,L);resetWorld();cave=buildCave(L);pl.x=cave.sx*T+8;pl.y=(cave.sy+1)*T+10;pl.dir=0;pl.kx=pl.ky=0;spawnAliens(L);lvlBan=2.2;modeLabel()}}}
+function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBuild(false);fish=null;lvl=0;cave=null;mods=wmods;resetWorld();drops.length=0;drops.push(...wdrops);wdrops=[];pl.x=caveRet.x;pl.y=caveRet.y;pl.dir=0;pl.kx=pl.ky=0;modeLabel()};
+ if(now)f();else if(!trans)trans={t:0,fn:f}}
+function checkPortal(){const tx=Math.floor(pl.x/T),ty=Math.floor((pl.y-3)/T),o=objAt(tx,ty);if(o==14&&!lvl)goCave(1,tx,ty);else if(o==15&&lvl)goCave(lvl+1);else if(o==16&&lvl)leaveCave()}
 function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x];g.drawImage(TILES[v],x*T,y*T);
- if(v==5&&height(c.cx*CS+x,c.cy*CS+y-1)>=.3)R(g,'#cfe8ff',x*T,y*T,16,1)}})}
+ if(v==5&&(lvl?(y?c.t[(y-1)*CS+x]:8)!=5:height(c.cx*CS+x,c.cy*CS+y-1)>=.3))R(g,lvl?'#8ab8d8':'#cfe8ff',x*T,y*T,16,1)}})}
 const chunkAt=(tx,ty)=>gen(tx>>5,ty>>5);
 const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
 const objAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).o[(ty&31)*CS+(tx&31)]:0;
 const tileAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).t[(ty&31)*CS+(tx&31)]:5;
 function setObj(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.o[i]=v;(mods[c.k]||(mods[c.k]={}))[i]=v}
-const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return c.t[i]==5||(c.o[i]&&!PASS[c.o[i]])};
+const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return SOLIDT(c.t[i])||(c.o[i]&&!PASS[c.o[i]])};
 const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>WPX||y1>WPX)return true;
  for(let ty=Math.floor(y0/T);ty<=Math.floor((y1-.01)/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor((x1-.01)/T);tx++)
   if(solidAt(tx,ty)&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
@@ -438,7 +510,7 @@ function showTip(sel,id){const t=$('tip');const el=id&&$('inv').querySelector(se
  const r=el.getBoundingClientRect();t.textContent=IT[id].n;t.style.left=(r.left+r.width/2)+'px';t.style.top=(r.bottom+3)+'px';t.style.display='block'}
 function moveHeld(e){if(invOpen){const h=$('held');h.style.left=e.clientX+'px';h.style.top=e.clientY+'px'}}
 // ---------- combat & gathering ----------
-const OBJ={1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]}};
+const OBJ={1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
 function dropItem(x,y,id,n){drops.push({x:x+(Math.random()*8-4),y:y+(Math.random()*6-3),id,n,t:0})}
 function frontTile(d){const[ux,uy]=DV[pl.dir];return[Math.floor((pl.x+ux*d)/T),Math.floor((pl.y-4+uy*d)/T)]}
 // ---------- build mode: player stands still, joystick moves a cursor up to half a portrait screen-width away ----------
@@ -453,7 +525,7 @@ function useObj(tx,ty){const o=objAt(tx,ty);
  if(o==13){openInv(2,null,tx+','+ty);return 1}
  if(OPEN[o]){const n=OPEN[o];setObj(tx,ty,n);if(!PASS[n]&&(hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh)))){setObj(tx,ty,o);toast("Something's in the way");return 1}burst(tx*T+8,ty*T+6,'#c8b090',3);return 1}
  return 0}
-function canPlace(tx,ty){if(!inb(tx,ty)||objAt(tx,ty)||tileAt(tx,ty)==5)return false;const o=BUILD[build.item];if(!o)return false;
+function canPlace(tx,ty){if(!inb(tx,ty)||objAt(tx,ty)||SOLIDT(tileAt(tx,ty))||(lvl&&build.item=='chest'))return false;const o=BUILD[build.item];if(!o)return false;
  const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31),m=mods[c.k],had=!!m&&i in m,prev=had?m[i]:0;
  setObj(tx,ty,o);const bad=hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh));c.o[i]=0;if(had)mods[c.k][i]=prev;else delete mods[c.k][i];return!bad}
 function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick something to build first');return}
@@ -464,8 +536,8 @@ function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=UNBUILD[o];if(!i
 // ---------- fishing ----------
 // bite -> screen flicker -> name banner -> reel minigame: hold to lift the green bar, keep the fish inside it until the meter fills
 const MGD=[{bh:.34,sp:2.2,hop:.3,dw:1.3},{bh:.28,sp:3,hop:.42,dw:1.05},{bh:.23,sp:3.8,hop:.55,dw:.8},{bh:.19,sp:4.8,hop:.7,dw:.6}];
-function startMG(){const tot=FISH.reduce((a,f)=>a+f[3],0);let r=Math.random()*tot,k=0;for(let i=0;i<FISH.length;i++)if((r-=FISH[i][3])<0){k=i;break}
- const d=MGD[k];mg={id:FISH[k][0],k,d,ph:0,t:0,b:0,v:0,f:.5,ft:.5,ftt:0,p:.3,bub:[],spl:[],won:null,lt:0};mgHold=false;document.body.classList.add('fishing')}
+function startMG(){const P=lvl?CFISH:FISH,tot=P.reduce((a,f)=>a+f[3],0);let r=Math.random()*tot,k=0;for(let i=0;i<P.length;i++)if((r-=P[i][3])<0){k=i;break}
+ const d=MGD[k];mg={id:P[k][0],k,d,ph:0,t:0,b:0,v:0,f:.5,ft:.5,ftt:0,p:.3,bub:[],spl:[],won:null,lt:0};mgHold=false;document.body.classList.add('fishing')}
 function endMG(won){const m=mg,id=m.id;m.ph=3;m.t=0;m.won=won;m.spl=[];
  if(won){const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+8,id,1);toast(`Caught a ${IT[id].n}!`);if(fish)burst(fish.x,fish.y,'#cfe8ff',10)}else toast(`The ${IT[id].n} got away…`)}
 function mgUpdate(dt){const m=mg;m.t+=dt;if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;
@@ -496,7 +568,7 @@ function mgDraw(){const m=mg,g=ctx;g.setTransform(S,0,0,S,0,0);g.imageSmoothingE
   g.fillStyle='rgba(255,255,255,.12)';for(let i=0;i<14;i++){const wx=((i*53+m.t*30)%(VW+40))-20,wy=y+6+(i*37%(bh-12));if(wx<w)g.fillRect(Math.round(wx),Math.round(wy),10,1)}
   if(sl>=1){const sc=Math.max(2,Math.floor(Math.min(bh*.9,VW*.4)/16)),iw=16*sc,ix=Math.round(VW*.3-iw/2+Math.sin(m.t*3)*3),iy=Math.round(y+bh/2-iw/2+Math.sin(m.t*5)*2);
    g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(ix+iw/2,y+bh-8,iw*.35,3,0,0,7);g.fill();g.drawImage(IT[m.id].c,ix,iy,iw,iw);
-   const tx=Math.round(VW*.62);txt(IT[m.id].n.toUpperCase(),tx,y+bh*.36,Math.max(10,Math.min(16,VW/18)),'#fff');txt('is on the line!',tx,y+bh*.6,Math.max(7,Math.min(10,VW/30)),'#ffe14d');
+   const tx=Math.round(VW*.62);txt(IT[m.id].n.toUpperCase(),tx,y+bh*.36,Math.max(8,Math.min(16,VW/18,VW*.62/IT[m.id].n.length)),'#fff');txt('is on the line!',tx,y+bh*.6,Math.max(7,Math.min(10,VW/30)),'#ffe14d');
    txt(stars(m.k),tx,y+bh*.82,8,'#ffd34d')}return}
  const H=Math.round(Math.min(160,VH*.5)),W=28,cx=VW/2,x=Math.round(cx-W/2-8),y=Math.round(VH/2-H/2+6),d=m.d,t=m.t+(m.ph==3?9:0);
  if(m.ph==3){vign(.75);const q=Math.min(1,m.t/.3),sc=Math.max(2,Math.floor(Math.min(VW*.35,90)/16));
@@ -558,12 +630,13 @@ function action(){if(mode!='play'||pl.dead||invOpen||mg)return;
  const w=it&&it.wp?it:null;
  if(w&&WT[w.wp].ammo)fire(w);else melee(w)}
 function place(it){const[tx,ty]=frontTile(14);
- if(!inb(tx,ty)||objAt(tx,ty)||tileAt(tx,ty)==5){toast("Can't place that there");return}
+ if(!inb(tx,ty)||objAt(tx,ty)||SOLIDT(tileAt(tx,ty))){toast("Can't place that there");return}
+ if(lvl&&it.place==13){toast("Chests can't be placed in caves");return}
  setObj(tx,ty,it.place);
  if(hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh))){setObj(tx,ty,0);toast("Something's in the way");return}
  take1(findStack(s=>s.id==it.id))}
 function hurtDino(d,dmg,ux,uy){const s=d.s;d.hp-=dmg;d.hurt=.15;d.bar=3;d.kx=ux*90;d.ky=uy*90;
- if(d.hp<=0){d.dead=1;burst(d.x,d.y-s.h*.35,s.p.c,14);dropItem(d.x,d.y,'sinew',s.w>=32?2:1);if(s.fe)dropItem(d.x,d.y,'feather',s.fe);if(s.diet=='H')dropItem(d.x,d.y,'leather',s.w>=32?2:1);dinos.splice(dinos.indexOf(d),1)}
+ if(d.hp<=0){d.dead=1;burst(d.x,d.y-s.h*.35,s.p.c,14);if(s.drops){s.drops.forEach(([id,n])=>dropItem(d.x,d.y,id,n));dinos.splice(dinos.indexOf(d),1);return}dropItem(d.x,d.y,'sinew',s.w>=32?2:1);if(s.fe)dropItem(d.x,d.y,'feather',s.fe);if(s.diet=='H')dropItem(d.x,d.y,'leather',s.w>=32?2:1);dinos.splice(dinos.indexOf(d),1)}
  else if(s.diet=='H'){d.st=1;d.ft=5}else d.st=2}
 const AXP=[2,3,4,6],PKP=[3,4,6,12]; // per-hit power: tree hp 10 (hand 1 = 10 hits), rock 24 / copper 36 / iron 48
 function melee(w){const st=w?WT[w.wp]:HAND,dmg=w?st.dmg+w.tier:1,[ux,uy]=DV[pl.dir],ax=pl.x+ux*st.reach*.8,ay=pl.y-5+uy*st.reach*.8;
@@ -596,19 +669,19 @@ function bfs(sx,sy,tx,ty){const Rr=20,W=2*Rr+1,ox=tx-Rr,oy=ty-Rr;if(Math.abs(sx-
 // ---------- saves ----------
 const SKEY=i=>'stoneage_save_'+i;
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
-function saveGame(){if(mode!='play'||!sv)return;const p={x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods,chests,drops:drops.map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
+function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir};
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,deepest,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear()}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
- SEED=d?d.seed:(Math.random()*2147483647|0);mods=d?d.mods:{};chests=d&&d.chests||{};inv=newInv();
+ SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};deepest=d&&d.deepest||0;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
  Object.assign(pl,{x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
  drops.length=0;if(d&&d.drops)drops.push(...d.drops.map(o=>({...o,t:1})));
- resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();$('mode').textContent=sv.mode=='creative'?'CREATIVE':'';$('msg').style.display='none';
+ resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();modeLabel();$('msg').style.display='none';
  document.body.classList.add('playing');$('ui').style.display='none';renderHotbar();saveGame()}
-function quitToMenu(){closeInv();setBuild(false);saveGame();mode='menu';sv=null;SEED=1337;mods={};resetWorld();drops.length=0;document.body.classList.remove('playing');$('ui').style.display='flex';show('title')}
+function quitToMenu(){closeInv();setBuild(false);saveGame();lvl=0;cave=null;trans=null;mode='menu';sv=null;SEED=1337;mods={};resetWorld();drops.length=0;document.body.classList.remove('playing');$('ui').style.display='flex';show('title')}
 addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 // ---------- menus ----------
 let libTab='creatures',libSel=null,la=null,pendingDel=-1,newSlot=-1;
@@ -629,6 +702,9 @@ for(const id of ITL){const it=IT[id];if(it.wp)it.dur=it.wp=='slingshot'?100:DUR[
 function wear(L,i,n=1){const s=L&&L[i];if(!s||creative())return;const it=IT[s.id];if(!it.dur)return;s.d=(s.d==null?it.dur:s.d)-n;
  if(s.d<=0){L[i]=null;toast(`Your ${it.n} broke!`);burst(pl.x,pl.y-8,'#ddd',8)}}
 function wearAct(){const[L,i]=slotRef(act);wear(L,i);renderHotbar()}
+item('coal','Coal',64,g=>{ell(g,'#1a1a1a',8,9,5,4);ell(g,'#333',7,8,4,3);R(g,'#555',5,7,2,1);R(g,'#4a4a4a',9,10,1,1)},{grp:'Materials',info:'Mine coal ore (black-speckled rocks) with any pickaxe. Common in caves, rare on the surface.'});
+item('torch','Torch',64,g=>g.drawImage(torchSpr,0,0),{place:18,grp:'Building',info:'Hold it to light up the dark caves around you, or place it on the ground to light the area for good (until you leave the cave).'});
+rec(['C','W'],{C:'coal',W:'wood'},'torch',4);
 const icon=spr=>g=>{const k=16/Math.max(spr.width,spr.height),w=Math.round(spr.width*k),h=Math.round(spr.height*k);g.drawImage(spr,(16-w)>>1,16-h,w,h)};
 item('fence','Fence',64,icon(fenceSpr),{place:8,grp:'Building',info:'Blocks the way like a wall but lets you see through. Place it, or use it in build mode.'});
 item('gate','Gate',64,icon(gateSpr),{place:9,grp:'Building',info:'A fence you can open. Face it and press the action button (or tap it) to open or close.'});
@@ -639,17 +715,23 @@ function rarity(s){const tw=SP.reduce((a,q)=>a+q.wt,0),p=s.wt/tw*100;return(p>=1
 function recipeHTML(id){const r=RECIPE[id];if(!r)return'';const pat=r.pat.map(row=>row.padEnd(r.pat.length==1?1:r.pat[0].length));
  return`<div class="grid mini" style="grid-template-columns:repeat(${pat[0].length},28px)">${pat.map(row=>[...row].map(ch=>`<div class="slot${ch=='M'?' gold':''}">${ch!=' '?`<img src="${IT[r.key[ch]].url}">`:''}</div>`).join('')).join('')}</div>`}
 function libList(){const b=$('libbody');
- if(libTab=='creatures')b.innerHTML='<div class="sect">Dinosaurs</div>'+SP.map((s,i)=>`<div class="row" data-act="sel" data-i="${i}"><img src="${s.fr[0].toDataURL()}" style="height:${s.h*1.6}px"><span class="nm">${s.n}</span><span class="tag ${s.diet}">${DIET[s.diet][0]}</span></div>`).join('')+'<div class="sect">Fish</div>'+FISH.map(f=>`<div class="row" data-act="sel" data-i="${f[0]}"><img src="${IT[f[0]].url}"><span class="nm">${f[1]}</span><span class="tag">fish</span></div>`).join('');
+ if(libTab=='creatures')b.innerHTML='<div class="sect">Dinosaurs</div>'+SP.map((s,i)=>`<div class="row" data-act="sel" data-i="${i}"><img src="${s.fr[0].toDataURL()}" style="height:${s.h*1.6}px"><span class="nm">${s.n}</span><span class="tag ${s.diet}">${DIET[s.diet][0]}</span></div>`).join('')+'<div class="sect">Aliens (caves)</div>'+AL.map((s,i)=>`<div class="row" data-act="sel" data-i="a${i}"><img src="${s.fr[0].toDataURL()}" style="height:${s.h*1.6}px"><span class="nm">${s.n}</span><span class="tag C">Level ${s.lvl}+</span></div>`).join('')+'<div class="sect">Fish</div>'+[...FISH,...CFISH].map(f=>`<div class="row" data-act="sel" data-i="${f[0]}"><img src="${IT[f[0]].url}"><span class="nm">${f[1]}</span><span class="tag">${CFISH.includes(f)?'cave fish':'fish'}</span></div>`).join('');
  else{const ids=libTab=='weapons'?ITL.filter(id=>IT[id].wp):ITL.filter(id=>!IT[id].wp&&!IT[id].food);let last='';
   b.innerHTML=ids.map(id=>{const it=IT[id],grp=it.wp?WT[it.wp].n+'s':it.grp||'';const hd=grp&&grp!=last?`<div class="sect">${grp}</div>`:'';last=grp;
    return hd+`<div class="row" data-act="sel" data-i="${id}"><img src="${it.url}"><span class="nm">${it.n}</span>${it.wp?`<span class="tag">dmg ${wdmg(it)}</span>`:''}</div>`}).join('')}}
 function libDetail(){const b=$('libbody');let left,rows,fact;
- const FR={minnow:['5–10 cm','a few grams'],gar:['up to 3 m','up to 150 kg'],sturgeon:['up to 3 m+','up to 800 kg'],coelacanth:['about 2 m','about 90 kg']};
- if(libTab=='creatures'&&FR[libSel]){const f=FISH.find(q=>q[0]==libSel),it=IT[libSel],tot=FISH.reduce((a,q)=>a+q[3],0);
-  rows=[['Habitat','Lakes and ponds'],['Real size',FR[libSel].join(' · ')],['Catch chance',`${Math.round(f[3]/tot*100)}% of bites`],['How to catch','Cast a fishing rod into water within 4 tiles. When it bites, keep it inside the green bar until the meter fills.'],['Difficulty','★'.repeat(FISH.indexOf(f)+1)+'☆'.repeat(3-FISH.indexOf(f))],['Heals',hearts$(f[2])+' when eaten'],['Stack',`up to ${it.st}`]];
+ const FR={minnow:['5–10 cm','a few grams'],gar:['up to 3 m','up to 150 kg'],sturgeon:['up to 3 m+','up to 800 kg'],coelacanth:['about 2 m','about 90 kg'],blindfish:['8–12 cm','about 30 g'],glowfin:['15–25 cm','about 200 g'],cave_eel:['up to 1 m','about 2 kg'],crystal_carp:['up to 60 cm','about 4 kg']};
+ if(libTab=='creatures'&&FR[libSel]){const P=FISH.some(q=>q[0]==libSel)?FISH:CFISH,f=P.find(q=>q[0]==libSel),it=IT[libSel],tot=P.reduce((a,q)=>a+q[3],0);
+  rows=[['Habitat',P==FISH?'Lakes and ponds':'Underground cave lakes'],['Real size',FR[libSel].join(' · ')],['Catch chance',`${Math.round(f[3]/tot*100)}% of bites`],['How to catch','Cast a fishing rod into water within 4 tiles. When it bites, keep it inside the green bar until the meter fills.'],['Difficulty','★'.repeat(P.indexOf(f)+1)+'☆'.repeat(3-P.indexOf(f))],['Heals',hearts$(f[2])+' when eaten'],['Stack',`up to ${it.st}`]];
   b.innerHTML=`<div class="dd"><div class="l"><canvas id="anim"></canvas><p class="fact">${f[7]}</p></div><div class="r"><h2>${f[1]}</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div></div>`;
   const c=$('anim'),dpr=devicePixelRatio||1,W=96,H=64,k=Math.max(1,Math.floor(c.parentNode.clientWidth*dpr/W));c.width=W*k;c.height=H*k;c.style.width=W*k/dpr+'px';
   const im=new Image();im.src=it.url;la={fish:im,g:c.getContext('2d'),x:W/2,y:H/2,dir:1,t:0,k,W,H};return}
+ if(libTab=='creatures'&&libSel[0]=='a'){const s=AL[+libSel.slice(1)];
+  rows=[['Type','Alien'],['Temper','Hostile — attacks on sight'],['Found',`Cave level ${s.lvl}${s.lvl<10?` to ${s.lvl+3}`:''} and below`],['Game size',`${s.w}×${s.h} px`],
+   ['Speed',`${(s.spd/T).toFixed(1)} tiles/s — ${s.spd>44?'faster than you':'slower than you'}`],['Health',`${s.hp} HP`],['Damage',hearts$(s.dmg)+' per hit'],['Drops',s.drops.map(([id,n])=>`${IT[id].n} ×${n}`).join(', ')]];
+  b.innerHTML=`<div class="dd"><div class="l"><canvas id="anim"></canvas><p class="fact">${s.fact}</p></div><div class="r"><h2>${s.n}</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div></div>`;
+  const c=$('anim'),dpr=devicePixelRatio||1,W=96,H=64,k=Math.max(1,Math.floor(c.parentNode.clientWidth*dpr/W));c.width=W*k;c.height=H*k;c.style.width=W*k/dpr+'px';
+  la={s,g:c.getContext('2d'),x:W/2,dir:3,t:0,pause:0,k,W,H,cave:1};return}
  if(libTab=='creatures'){const s=SP[+libSel];left='<canvas id="anim"></canvas>';fact=s.fact;
   rows=[['Diet',DIET[s.diet][0]],['Temper',DIET[s.diet][1]],['Real size',`${s.len} long · ${s.mass}`],['Game size',`${s.w}×${s.h} px`],
    ['Speed',`${(s.spd/T).toFixed(1)} tiles/s — ${s.spd>44?'faster than you':'slower than you'}`],['Health',`${s.hp} HP`],['Damage',hearts$(s.dmg)+(s.dmg?' per bite':'')],
@@ -675,7 +757,7 @@ function drawLA(dt){const a=la;if(!a)return;const g=a.g,s=a.s;
   for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(water,x*16,y*16);const fy=Math.round(a.H/2+Math.sin(a.t*2)*6);
   g.save();g.translate(Math.round(a.x),fy);if(a.dir<0)g.scale(-1,1);g.drawImage(a.fish,-16,-16,32,32);g.restore();return}
  if(a.pause>0){a.pause-=dt;a.t=0}else{a.x+=(a.dir==3?1:-1)*Math.min(s.spd,30)*.6*dt;a.t+=dt;if(a.x>a.W-s.w/2-4){a.dir=2;a.pause=.8}if(a.x<s.w/2+4){a.dir=3;a.pause=.8}if(Math.random()<.004)a.pause=1.2}
- g.setTransform(a.k,0,0,a.k,0,0);g.imageSmoothingEnabled=false;for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(grass[(x*7+y*3)%5==3?2:(x+y)%3?0:1],x*16,y*16);
+ g.setTransform(a.k,0,0,a.k,0,0);g.imageSmoothingEnabled=false;for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(a.cave?caveFloor[(x*3+y)%4==1?1:0]:grass[(x*7+y*3)%5==3?2:(x+y)%3?0:1],x*16,y*16);
  const im=(a.dir==3?s.fr:s.fl)[a.pause>0?0:SEQ[Math.floor(a.t*7)%4]],fy=a.H-10;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(Math.round(a.x)-s.hw,fy-1,s.hw*2,2);g.drawImage(im,Math.round(a.x-s.w/2),fy-s.h+2)}
 function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style.display=on?'block':'none';
  if(on)e.innerHTML='<div class="list">'+Object.keys(RECIPE).filter(id=>!/^(stone|copper|iron)_/.test(id)).map(id=>`<div class="row"><div>${recipeHTML(id)}</div><span>➜</span><img src="${IT[id].url}" style="height:28px"><span class="nm">${IT[id].wp&&PAT[IT[id].wp]?WT[IT[id].wp].n+' (gold = material)':IT[id].n}${RECIPE[id].n>1?' ×'+RECIPE[id].n:''}</span></div>`).join('')+'</div>'}
@@ -690,7 +772,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='p
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 // swipe: touch in the lower-left zone (left half, bottom 2/3) and drag; the drag direction steers (anchor trails the finger)
 let sw=null;
-cv.addEventListener('pointerdown',e=>{if(mode!='play'||invOpen||sw||mg||e.clientX>innerWidth/2||e.clientY<innerHeight/3)return;sw={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointerdown',e=>{if(mode!='play'||invOpen||sw||mg||trans||e.clientX>innerWidth/2||e.clientY<innerHeight/3)return;sw={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
 cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;let dx=e.clientX-sw.x,dy=e.clientY-sw.y;const m=Math.hypot(dx,dy),dpr=devicePixelRatio||1,R=dpr>=2?7/25.4*445/dpr:28;
  if(m>R){sw.x+=dx*(1-R/m);sw.y+=dy*(1-R/m);dx*=R/m;dy*=R/m}if(m<6){jx=jy=0;return}jx=dx/R;jy=dy/R});
 const rel=e=>{if(sw&&e.pointerId===sw.id){sw=null;jx=jy=0}};
@@ -754,7 +836,7 @@ function update(dt){
  const play=mode=='play';
  if(play){sv.time+=dt;if((saveT+=dt)>15){saveT=0;saveGame()}}
  pl.acd-=dt;pl.atk-=dt;pl.inv-=dt;pl.lastHurt+=dt;if(pl.shake)pl.shake.t-=dt;
- if(play&&pl.dead){if(build.on)setBuild(false);fish=null;pl.dead-=dt;if(pl.dead<=0){pl.dead=0;pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
+ if(play&&pl.dead){if(build.on)setBuild(false);fish=null;pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
  else if(play){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
   let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
@@ -765,7 +847,7 @@ function update(dt){
   if(fish&&!mg){fish.t+=dt;if((fish.wait-=dt)<=0){fish.bite=1;burst(fish.x,fish.y,'#cfe8ff',5);startMG()}}
   pl.mv=m>.15;
   if(pl.mv){move(pl,ix*SPD*dt,iy*SPD*dt,4,4);pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
-  knock(pl,dt,4,4);
+  knock(pl,dt,4,4);if(!trans)checkPortal();
   if(pl.hp<pl.max&&pl.lastHurt>6&&(pl.rg+=dt)>3){pl.rg=0;pl.hp=Math.min(pl.max,Math.floor(pl.hp)+1);hearts()}}
  const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2; // carnivores notice you within half the portrait screen width
  for(const d of dinos){const s=d.s,blocked=d.bx||d.by;d.bx=d.by=0;d.cd-=dt;d.hurt-=dt;d.bar-=dt;
@@ -790,8 +872,28 @@ function update(dt){
   if(o.t>.4&&dist<28&&dist>1){o.x+=dx/dist*90*dt;o.y+=dy/dist*90*dt}
   if(o.t>.4&&dist<10){const left=addItem(o.id,o.n);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;if(p.t<=0)parts.splice(i,1)}}
+const dark=document.createElement('canvas'),dg=dark.getContext('2d');
+function drawDark(cx,cy){if(dark.width!=cv.width||dark.height!=cv.height){dark.width=cv.width;dark.height=cv.height}
+ const fl=1+Math.sin(performance.now()/90)*.03+Math.sin(performance.now()/37)*.02;
+ dg.setTransform(1,0,0,1,0,0);dg.globalCompositeOperation='source-over';dg.fillStyle=`rgba(4,3,8,${Math.min(.97,.9+lvl*.006)})`;dg.fillRect(0,0,dark.width,dark.height);
+ dg.setTransform(S,0,0,S,0,0);dg.globalCompositeOperation='destination-out';
+ const light=(x,y,r)=>{r*=fl;const gr=dg.createRadialGradient(x,y,r*.15,x,y,r);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.6,'rgba(0,0,0,.75)');gr.addColorStop(1,'rgba(0,0,0,0)');dg.fillStyle=gr;dg.fillRect(x-r,y-r,r*2,r*2)};
+ const a=activeItem(),held=a&&a.id=='torch';light(pl.x-cx,pl.y-8-cy,held?84:26);
+ const x0=Math.max(0,cx/T-6|0),x1=(cx+VW)/T+6|0,y0=Math.max(0,cy/T-6|0),y1=(cy+VH)/T+6|0;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=objAt(x,y);if(o==18)light(x*T+8-cx,y*T+4-cy,76);else if(o==16)light(x*T+8-cx,y*T-cy,34)}
+ if(fish)light(fish.x-cx,fish.y-cy,14);
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dark,0,0);
+ // warm glow over torches
+ ctx.setTransform(S,0,0,S,0,0);ctx.globalCompositeOperation='lighter';
+ const glow=(x,y,r)=>{r*=fl;const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,150,50,.22)');gr.addColorStop(1,'rgba(255,120,30,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)};
+ if(held)glow(pl.x-cx,pl.y-10-cy,60);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(objAt(x,y)==18)glow(x*T+8-cx,y*T+3-cy,50);
+ ctx.globalCompositeOperation='source-over';
+ if(lvlBan>0){ctx.globalAlpha=Math.min(1,lvlBan);ctx.font='bold 14px ui-monospace,Menlo,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText('CAVE · LEVEL '+lvl,VW/2+1,VH*.3+1);ctx.fillStyle='#ffe9b0';ctx.fillText('CAVE · LEVEL '+lvl,VW/2,VH*.3);
+  ctx.font='8px ui-monospace,Menlo,monospace';ctx.fillStyle='#cbb';ctx.fillText(lvl==1?'Find the ladder down · torches light the way':'Ladder up returns to the surface',VW/2,VH*.3+14);ctx.globalAlpha=1}}
+function drawTrans(){if(!trans)return;const a=trans.t<.3?trans.t/.3:Math.max(0,1-(trans.t-.3)/.45);ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.fillRect(0,0,cv.width,cv.height)}
 function frame(now){
- const dt=Math.min(.05,(now-last)/1e3);last=now;if(mg&&mode=='play')mgUpdate(dt);else if(!invOpen||build.on)update(dt);drawLA(dt);
+ const dt=Math.min(.05,(now-last)/1e3);last=now;if(trans){trans.t+=dt;if(!trans.d&&trans.t>=.3){trans.d=1;trans.fn()}if(trans.t>=.75)trans=null}
+ else if(mg&&mode=='play')mgUpdate(dt);else if(!invOpen||build.on)update(dt);drawLA(dt);if(lvlBan>0)lvlBan-=dt;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#111';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(S,0,0,S,0,0);ctx.imageSmoothingEnabled=false;
  let fx=pl.x,fy=pl.y;if(mode!='play'){menuT+=dt;fx=SX*T+menuT*10;fy=SY*T+Math.sin(menuT*.05)*120}
@@ -826,10 +928,12 @@ function frame(now){
   if(ok){ctx.globalAlpha=.5;ctx.drawImage(OBJIMG[BUILD[build.item]],tx*T,ty*T+OBJDY[BUILD[build.item]]);ctx.globalAlpha=1}
   ctx.fillStyle=c;ctx.fillRect(tx*T,ty*T,16,1);ctx.fillRect(tx*T,ty*T+15,16,1);ctx.fillRect(tx*T,ty*T,1,16);ctx.fillRect(tx*T+15,ty*T,1,16)}
  for(const p of parts){ctx.globalAlpha=Math.min(1,p.t*2);R(ctx,p.c,Math.round(p.x),Math.round(p.y),2,2)}ctx.globalAlpha=1;
+ if(lvl&&mode=='play')drawDark(cx,cy);
  if(mg&&mode=='play')mgDraw();
+ if(mode=='play')drawTrans();
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.game={pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.game={get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,goCave,leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 })();
 </script>
