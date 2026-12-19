@@ -702,7 +702,7 @@ const HE=[heartImg(0),heartImg(4),heartImg(8)];
 const fist=mk(12,12,g=>{R(g,'#c98a5a',3,4,7,6);R(g,'#e2a373',3,3,7,6);R(g,'#c98a5a',4,5,1,1);R(g,'#c98a5a',6,5,1,1);R(g,'#c98a5a',8,5,1,1);R(g,'#e2a373',1,6,3,3)}).toDataURL();
 let heartsHP=-1;
 const needImg=(kind,v)=>mk(16,16,g=>{R(g,'rgba(0,0,0,.55)',0,0,16,16);const on=kind?'#4ab0f0':'#f0a040',off='#3a3030',
- S8=[[2,0,6,2],[8,0,6,2],[14,2,2,6],[14,8,2,6],[8,14,6,2],[2,14,6,2],[0,8,2,6],[0,2,2,6]];S8.forEach(([x,y,w,h],i)=>R(g,i<v?on:off,x,y,w,h));
+ S8=[[2,0,6,2],[8,0,6,2],[14,2,2,6],[14,8,2,6],[8,14,6,2],[2,14,6,2],[0,8,2,6],[0,2,2,6]];[1,2,3,4,5,6,7,0].forEach((k,j)=>{const[x,y,w,h]=S8[k];R(g,j<8-v?off:on,x,y,w,h)}); // empties clockwise starting at the top-right segment
  if(kind){R(g,'#2a6aa0',6,4,4,1);R(g,'#4ab0f0',5,5,6,2);ell(g,'#4ab0f0',8,9,3,3);R(g,'#bfe8ff',6,8,1,2)}else{ell(g,'#8a4a20',7,7,3,3);R(g,'#c07a3a',6,6,2,1);line(g,'#f0e8d8',9,9,12,12,1);R(g,'#fff',11,11,2,2)}}).toDataURL();
 const NEED=[0,1].map(k=>[...Array(9)].map((_,v)=>needImg(k,v)));
 function hearts(){const hp=Math.ceil(pl.hp),ap=armorPts(),cr=sv&&sv.mode=='creative',k=hp+'/'+ap+'/'+pl.hun+'/'+pl.thr+cr;if(heartsHP===k)return;heartsHP=k;let h='';for(let i=0;i<pl.max/2;i++)h+=`<img src="${HE[Math.max(0,Math.min(2,hp-i*2))]}">`;$('hearts').innerHTML=h+(cr?'':`<img class="need" src="${NEED[0][pl.hun]}"><img class="need" src="${NEED[1][pl.thr]}">`)+(ap?`<span style="font:bold 11px monospace;vertical-align:top;margin-left:6px;text-shadow:0 1px 0 #000">🛡${ap}</span>`:'')}
