@@ -121,6 +121,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <div id="toast"></div>
 <div id="inv"><div id="invp" class="panel scroll">
  <div class="hdr"><h2 id="invTitle">Inventory</h2><button data-act="recipes">Recipes</button><button data-act="quit">Save &amp; Quit</button><button data-act="close">✕</button></div>
+ <div id="chestwrap"><div class="sect" style="font-size:12px;text-align:center">Chest</div><div id="kgrid" class="grid"></div></div>
  <div class="craftrow" id="craftrow"><div id="cgrid" class="grid"></div><div class="arrow">➜</div><div id="cout"></div></div>
  <div id="palette" class="grid scroll"></div>
  <div id="tablebtn" style="text-align:center"><button data-act="pickup">Pick up crafting table</button></div>
@@ -163,8 +164,16 @@ const woodWall=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#7a4a26',0,10,
  R(g,'#b07a44',0,0,16,10);R(g,'#8a5a32',0,3,16,1);R(g,'#8a5a32',0,7,16,1);R(g,'#c99258',0,0,16,1);[[3,1],[12,5],[6,8]].forEach(([x,y])=>R(g,'#4a2a12',x,y,1,1))});
 const stoneWall=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#6e6e78',0,10,16,8);R(g,'#4a4a55',0,17,16,1);R(g,'#55555f',0,13,16,1);[3,10].forEach(x=>R(g,'#55555f',x,10,1,3));[6,13].forEach(x=>R(g,'#55555f',x,14,1,3));
  R(g,'#9a9aa4',0,0,16,10);R(g,'#b4b4c0',0,0,16,1);R(g,'#7a7a86',0,4,16,1);R(g,'#7a7a86',5,0,1,4);R(g,'#7a7a86',11,0,1,4);R(g,'#7a7a86',2,5,1,5);R(g,'#7a7a86',9,5,1,5)});
-const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall],OBJDY=[0,-16,0,0,0,0,-4,-4];
-const BUILD={wood:6,stone:7,table:5},UNBUILD={5:'table',6:'wood',7:'stone'};
+const SH=g=>R(g,'rgba(0,0,0,.25)',0,17,16,3),POST=(g,x)=>{R(g,'#6a4022',x,1,3,17);R(g,'#a0683a',x,1,3,1);R(g,'#5e3719',x,17,3,1)};
+const fenceSpr=mk(16,20,g=>{SH(g);R(g,'#b07a44',0,6,16,2);R(g,'#8a5a32',0,8,16,1);R(g,'#b07a44',0,12,16,2);R(g,'#8a5a32',0,14,16,1);POST(g,1);POST(g,12)});
+const gateSpr=mk(16,20,g=>{SH(g);for(const x of[5,8,11])R(g,'#b07a44',x,5,2,10);R(g,'#c99258',3,5,10,2);R(g,'#c99258',3,12,10,2);line(g,'#7a4a26',4,13,11,6,1);R(g,'#c8ccd4',3,9,1,2);POST(g,0);POST(g,13)});
+const gateOpenSpr=mk(16,20,g=>{SH(g);R(g,'#c99258',3,4,2,12);R(g,'#8a5a32',4,4,1,12);POST(g,0);POST(g,13)});
+const doorSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#b07a44',3,2,10,20);R(g,'#c99258',3,2,10,1);[6,9].forEach(x=>R(g,'#8a5a32',x,3,1,19));R(g,'#7a4a26',3,6,10,2);R(g,'#7a4a26',3,16,10,2);R(g,'#c8ccd4',11,11,1,2);R(g,'#e8e8f0',11,11,1,1)});
+const doorOpenSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#2a1a0e',3,2,10,20);R(g,'#3a2a1a',3,18,10,4);R(g,'#b07a44',3,2,2,20);R(g,'#c99258',3,2,1,20)});
+const chestSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#8a5a32',1,5,14,9);R(g,'#b07a44',1,2,14,4);R(g,'#c99258',1,2,14,1);R(g,'#5e3719',1,6,14,1);R(g,'#5e3719',1,13,14,1);R(g,'#6e6e78',3,2,1,12);R(g,'#6e6e78',12,2,1,12);R(g,'#ffd34d',7,5,2,3);R(g,'#a07a20',7,7,2,1)});
+const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr],OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0];
+const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest'};
+const OPEN={9:10,10:9,11:12,12:11},PASS={10:1,12:1}; // gates & doors toggle; open ones can be walked through
 // player: dirs 0 down,1 up,2 left,3 right; frames 0 idle,1,2 walk
 const SK='#e2a373',HR='#45280f',TU='#b5702f',FU='#ecd09a',DK='#2a1a0e',WD='#7a4a26';
 function man(g,d,f){const l=f==1?-1:0,r=f==2?-1:0;
@@ -341,14 +350,14 @@ const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
 const objAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).o[(ty&31)*CS+(tx&31)]:0;
 const tileAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).t[(ty&31)*CS+(tx&31)]:5;
 function setObj(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.o[i]=v;(mods[c.k]||(mods[c.k]={}))[i]=v}
-const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return c.t[i]==5||c.o[i]};
+const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return c.t[i]==5||(c.o[i]&&!PASS[c.o[i]])};
 const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>WPX||y1>WPX)return true;
  for(let ty=Math.floor(y0/T);ty<=Math.floor((y1-.01)/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor((x1-.01)/T);tx++)
   if(solidAt(tx,ty)&&x0<tx*T+14&&x1>tx*T+2&&y0<ty*T+14&&y1>ty*T+2)return true;return false};
 const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh))e.x+=dx;else e.bx=1;if(!hit(e.x,e.y+dy,hw,hh))e.y+=dy;else e.by=1};
 // ---------- game state ----------
 let build={on:false,item:null,cx:0,cy:0},fish=null,mg=null,mgHold=false;
-let mode='menu',sv=null,inv=null,act='w0',held=null,invOpen=false,craft=null,saveT=0,menuT=0,camX=0,camY=0;
+let chests={},mode='menu',sv=null,inv=null,act='w0',held=null,invOpen=false,craft=null,saveT=0,menuT=0,camX=0,camY=0;
 const newInv=()=>({w:[null,null],h:[null,null,null,null],m:Array(10).fill(null),a:Array(5).fill(null),b:Array(15).fill(null)}); // a: helmet,chest,legs,boots,backpack; b: backpack contents
 const pl={x:SX*T+8,y:SY*T+10,dir:0,fx:0,fy:1,t:0,mv:false,hp:10,max:10,inv:0,atk:0,acd:0,kx:0,ky:0,dead:0,lastHurt:99,rg:0};
 const parts=[],drops=[],projs=[],objHp=new Map(),DV=[[0,1],[0,-1],[-1,0],[1,0]];
@@ -365,7 +374,7 @@ function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=20+Ma
 const worn=()=>!!(inv&&inv.a[4]);
 const LISTS=()=>[inv.w,inv.h,inv.m,inv.b];
 const armorPts=()=>inv?inv.a.reduce((n,s)=>n+(s&&IT[s.id].pts||0),0):0;
-function slotRef(k){const i=+k.slice(1);return[{w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells}[k[0]],i]}
+function slotRef(k){const i=+k.slice(1);return[{w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells,k:craft&&craft.chest&&chests[craft.chest]}[k[0]],i]}
 function addItem(id,n){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
  for(const l of L)for(const s of l)if(n&&s&&s.id==id&&s.n<it.st){const k=Math.min(n,it.st-s.n);s.n+=k;n-=k}
  for(const l of L)for(let i=0;i<l.length&&n;i++)if(!l[i]){const k=Math.min(n,it.st);l[i]={id,n:k};n-=k}
@@ -382,25 +391,26 @@ function renderHotbar(){if(!inv)return;$('hbw').innerHTML=inv.w.map((s,i)=>slotH
  $('hbh').innerHTML=inv.h.map((s,i)=>slotHTML(s,'h'+i)).join('')+'<div class="dots" data-act="inv">⋯</div>';
  const a=activeItem();atkEl.style.backgroundImage=`url(${build.on?(build.item?IT[build.item].url:hammer):a?IT[a.id].url:fist})`;
  if(build.on){const n=build.item?(creative()?'∞':[...inv.h,...inv.m,...inv.b].reduce((t,x)=>t+(x&&x.id==build.item?x.n:0),0)):0;
-  $('bmsg').textContent=build.item?`BUILD · ${IT[build.item].n} ×${n}`:'BUILD · open ⋯ and pick wood, stone or a table'}}
+  $('bmsg').textContent=build.item?`BUILD · ${IT[build.item].n} ×${n}`:'BUILD · open ⋯ and pick something to build'}}
 function changed(){renderHotbar();hearts();if(invOpen)renderInv()}
 function updateCraft(){if(!craft)return;const N=craft.size,rows=[];for(let y=0;y<N;y++)rows.push(craft.cells.slice(y*N,y*N+N).map(s=>s&&s.id));craft.res=REC.get(sig(rows))||null}
 function renderInv(){const g=(id,cols,html)=>{const e=$(id);e.style.gridTemplateColumns=`repeat(${cols},var(--is))`;e.innerHTML=html};
- const pal=creative()&&craft.size==2;
- $('invTitle').textContent=build.on?'Pick something to build':craft.size==3?'Crafting Table':creative()?'Creative':'Inventory';
- $('craftrow').style.display=pal?'none':'flex';$('palette').style.display=pal?'grid':'none';$('tablebtn').style.display=craft.tile?'block':'none';
+ const pal=creative()&&craft.size==2&&!craft.chest;
+ $('invTitle').textContent=build.on?'Pick something to build':craft.chest?'Chest':craft.size==3?'Crafting Table':creative()?'Creative':'Inventory';
+ $('chestwrap').style.display=craft.chest?'block':'none';if(craft.chest)g('kgrid',5,chests[craft.chest].map((s,i)=>slotHTML(s,'k'+i)).join(''));
+ $('craftrow').style.display=pal||craft.chest?'none':'flex';$('palette').style.display=pal?'grid':'none';$('tablebtn').style.display=craft.tile?'block':'none';
  if(pal)$('palette').innerHTML=ITL.map(id=>`<div class="slot" data-act="pal" data-id="${id}"><img src="${IT[id].url}"></div>`).join('');
  else{g('cgrid',craft.size,craft.cells.map((s,i)=>slotHTML(s,'c'+i)).join(''));const r=craft.res;
   $('cout').innerHTML=`<div class="slot${r?' gold':''}" data-act="out">${r?`<img src="${IT[r.out].url}">${r.n>1?`<b>${r.n}</b>`:''}`:''}</div>`}
  g('agrid',4,inv.a.slice(0,4).map((s,i)=>slotHTML(s,'a'+i)).join(''));g('bpslot',1,slotHTML(inv.a[4],'a4'));$('armpts').textContent='Armor '+armorPts();
  g('mgrid',5,inv.m.map((s,i)=>slotHTML(s,'m'+i)).join(''));$('bpwrap').style.display=worn()?'block':'none';if(worn())g('bgrid',5,inv.b.map((s,i)=>slotHTML(s,'b'+i)).join(''));g('iw',2,inv.w.map((s,i)=>slotHTML(s,'w'+i,'ws')).join(''));g('ih',4,inv.h.map((s,i)=>slotHTML(s,'h'+i)).join(''));
  $('held').innerHTML=held?`<img src="${IT[held.id].url}">${held.n>1?`<b>${held.n}</b>`:''}`:''}
-function openInv(size,tile){if(invOpen)return;invOpen=true;craft={size,cells:Array(size*size).fill(null),res:null,tile};$('inv').style.display='flex';$('recipes').style.display='none';renderInv()}
+function openInv(size,tile,chest){if(invOpen)return;invOpen=true;if(chest&&!chests[chest])chests[chest]=Array(15).fill(null);craft={size,cells:Array(size*size).fill(null),res:null,tile,chest};$('inv').style.display='flex';$('recipes').style.display='none';renderInv()}
 function closeInv(){if(!invOpen)return;const back=s=>{if(s){const left=addItem(s.id,s.n);if(left)dropItem(pl.x,pl.y+10,s.id,left)}};
  craft.cells.forEach(back);back(held);held=null;invOpen=false;craft=null;$('inv').style.display='none';$('tip').style.display='none';changed()}
 let bpWarn=0;
 function clickSlot(key,one){const[L,i]=slotRef(key),s=L[i],isC=key[0]=='c';
- if(build.on&&!held&&!isC){if(s&&BUILD[s.id]){build.item=s.id;closeInv();toast(`Building with ${IT[s.id].n}`)}else toast('You can build with wood, stone or a crafting table');return}
+ if(build.on&&!held&&!isC){if(s&&BUILD[s.id]){build.item=s.id;closeInv();toast(`Building with ${IT[s.id].n}`)}else toast('Pick something buildable: wood, stone, table, fence, gate, door or chest');return}
  if(key!='a4')bpWarn=0;
  if(held){const it=IT[held.id];
   if(key[0]=='a'&&(i==4?held.id!='backpack':it.arm!=Object.keys(ARM)[i])){toast(i==4?'Only a backpack goes there':`That slot is for ${['helmets','chestplates','leggings','boots'][i]}`);return}
@@ -437,14 +447,20 @@ function setBuild(on){if(mode!='play'||pl.dead)on=false;build.on=on;document.bod
  if(on){const[ux,uy]=DV[pl.dir];build.cx=pl.x+ux*16;build.cy=pl.y-4+uy*16;const a=activeItem();if(a&&BUILD[a.id])build.item=a.id;pl.mv=false}
  renderHotbar()}
 const curTile=()=>[Math.floor(build.cx/T),Math.floor(build.cy/T)];
+function dropChest(tx,ty){const k=tx+','+ty,c=chests[k];if(c)c.forEach(s=>{if(s)dropItem(tx*T+8,ty*T+12,s.id,s.n)});delete chests[k]}
+function useObj(tx,ty){const o=objAt(tx,ty);
+ if(o==5){openInv(3,[tx,ty]);return 1}
+ if(o==13){openInv(2,null,tx+','+ty);return 1}
+ if(OPEN[o]){const n=OPEN[o];setObj(tx,ty,n);if(!PASS[n]&&(hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh)))){setObj(tx,ty,o);toast("Something's in the way");return 1}burst(tx*T+8,ty*T+6,'#c8b090',3);return 1}
+ return 0}
 function canPlace(tx,ty){if(!inb(tx,ty)||objAt(tx,ty)||tileAt(tx,ty)==5)return false;const o=BUILD[build.item];if(!o)return false;
  const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31),m=mods[c.k],had=!!m&&i in m,prev=had?m[i]:0;
  setObj(tx,ty,o);const bad=hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh));c.o[i]=0;if(had)mods[c.k][i]=prev;else delete mods[c.k][i];return!bad}
-function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick wood, stone or a crafting table first');return}
+function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick something to build first');return}
  const ref=findStack(s=>s.id==build.item);if(!creative()&&!ref){toast(`No ${IT[build.item].n.toLowerCase()} left`);return}
  if(!canPlace(tx,ty)){toast("Can't build there");return}setObj(tx,ty,BUILD[build.item]);burst(tx*T+8,ty*T+8,'#c8b090',4);if(ref)take1(ref);renderHotbar()}
-function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=UNBUILD[o];if(!id){toast('Only walls and crafting tables can be removed');return}
- setObj(tx,ty,0);burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
+function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=UNBUILD[o];if(!id){toast('Only things you built can be removed');return}
+ setObj(tx,ty,0);dropChest(tx,ty);burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
 // ---------- fishing ----------
 // bite -> screen flicker -> name banner -> reel minigame: hold to lift the green bar, keep the fish inside it until the meter fills
 const MGD=[{bh:.34,sp:2.2,hop:.3,dw:1.3},{bh:.28,sp:3,hop:.42,dw:1.05},{bh:.23,sp:3.8,hop:.55,dw:.8},{bh:.19,sp:4.8,hop:.7,dw:.6}];
@@ -533,7 +549,7 @@ function castOrReel(){if(fish){if(!mg){toast('Reeled in');fish=null}return}
  toast('Face water to fish')}
 function action(){if(mode!='play'||pl.dead||invOpen||mg)return;
  if(build.on){buildPlace();return}
- const ft=frontTile(12);if(objAt(...ft)==5){openInv(3,ft);return}
+ const ft=frontTile(12);if(useObj(...ft))return;
  const s=activeItem(),it=s&&IT[s.id];
  if(it&&it.tool=='rod'){castOrReel();return}
  if(it&&it.food){if(pl.hp>=pl.max){toast("You're already at full health");return}pl.hp=Math.min(pl.max,pl.hp+it.food);toast(`Ate ${it.n}`);take1(findStack(x=>x.id==it.id));hearts();return}
@@ -581,10 +597,10 @@ function bfs(sx,sy,tx,ty){const Rr=20,W=2*Rr+1,ox=tx-Rr,oy=ty-Rr;if(Math.abs(sx-
 const SKEY=i=>'stoneage_save_'+i;
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p={x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods,drops:drops.map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods,chests,drops:drops.map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear()}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
- SEED=d?d.seed:(Math.random()*2147483647|0);mods=d?d.mods:{};inv=newInv();
+ SEED=d?d.seed:(Math.random()*2147483647|0);mods=d?d.mods:{};chests=d&&d.chests||{};inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
@@ -613,6 +629,12 @@ for(const id of ITL){const it=IT[id];if(it.wp)it.dur=it.wp=='slingshot'?100:DUR[
 function wear(L,i,n=1){const s=L&&L[i];if(!s||creative())return;const it=IT[s.id];if(!it.dur)return;s.d=(s.d==null?it.dur:s.d)-n;
  if(s.d<=0){L[i]=null;toast(`Your ${it.n} broke!`);burst(pl.x,pl.y-8,'#ddd',8)}}
 function wearAct(){const[L,i]=slotRef(act);wear(L,i);renderHotbar()}
+const icon=spr=>g=>{const k=16/Math.max(spr.width,spr.height),w=Math.round(spr.width*k),h=Math.round(spr.height*k);g.drawImage(spr,(16-w)>>1,16-h,w,h)};
+item('fence','Fence',64,icon(fenceSpr),{place:8,grp:'Building',info:'Blocks the way like a wall but lets you see through. Place it, or use it in build mode.'});
+item('gate','Gate',64,icon(gateSpr),{place:9,grp:'Building',info:'A fence you can open. Face it and press the action button (or tap it) to open or close.'});
+item('door','Door',64,icon(doorSpr),{place:11,grp:'Building',info:'Face it and press the action button (or tap it) to open or close. Open doors can be walked through.'});
+item('chest','Chest',64,icon(chestSpr),{place:13,grp:'Building',info:'Stores 15 stacks. Face it and press the action button (or tap it) to open. Removing it drops what is inside.'});
+rec(['WWW','WWW'],{W:'wood'},'fence',3);rec(['W W','WWW','W W'],{W:'wood'},'gate');rec(['WW','WW','WW'],{W:'wood'},'door',3);rec(['WWW','W W','WWW'],{W:'wood'},'chest');
 function rarity(s){const tw=SP.reduce((a,q)=>a+q.wt,0),p=s.wt/tw*100;return(p>=12?'Common':p>=7?'Uncommon':'Rare')+` (~${p.toFixed(0)}% of spawns)`+(s.diet=='C'?', never near the start':'')}
 function recipeHTML(id){const r=RECIPE[id];if(!r)return'';const pat=r.pat.map(row=>row.padEnd(r.pat.length==1?1:r.pat[0].length));
  return`<div class="grid mini" style="grid-template-columns:repeat(${pat[0].length},28px)">${pat.map(row=>[...row].map(ch=>`<div class="slot${ch=='M'?' gold':''}">${ch!=' '?`<img src="${IT[r.key[ch]].url}">`:''}</div>`).join('')).join('')}</div>`}
@@ -685,7 +707,7 @@ document.addEventListener('pointermove',moveHeld);
 addEventListener('pointerdown',e=>{if(mg){mgHold=true;e.preventDefault()}});['pointerup','pointercancel'].forEach(n=>addEventListener(n,()=>{mgHold=false}));
 document.addEventListener('pointerup',e=>{if(!pd||Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>12){pd=null;return}const b=pd.b;pd=null;
  if(e.target===cv&&mode=='play'&&!invOpen){const dpr=devicePixelRatio||1,wx=e.clientX*dpr/S+camX,wy=e.clientY*dpr/S+camY,tx=Math.floor(wx/T),ty=Math.floor(wy/T);
-  if(objAt(tx,ty)==5&&Math.hypot(tx*T+8-pl.x,ty*T+8-pl.y)<44)openInv(3,[tx,ty]);return}
+  if(Math.hypot(tx*T+8-pl.x,ty*T+8-pl.y)<44)useObj(tx,ty);return}
  const el=e.target.closest('[data-act]');if(el)onAct(el.dataset.act,el,b==2)});
 function onAct(a,el,right){const i=+el.dataset.i;
  if(a!='del')pendingDel=-1;
@@ -807,7 +829,7 @@ function frame(now){
  if(mg&&mode=='play')mgDraw();
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.game={pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.game={pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 })();
 </script>
