@@ -21,9 +21,7 @@ button{font:bold 15px ui-monospace,Menlo,monospace;color:#3b2a1a;background:#e8c
 button:active{transform:translateY(2px);border-bottom-width:2px}
 .scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 /* HUD */
-body:not(.playing) #js,body:not(.playing) #atk,body:not(.playing) #hotbar,body:not(.playing) #top{display:none}
-#js{position:fixed;left:calc(env(safe-area-inset-left) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--m) + var(--sl) + 14px);width:var(--d);height:var(--d);border-radius:50%;background:rgba(0,0,0,.28);border:3px solid rgba(255,255,255,.45);touch-action:none}
-#kn{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;background:rgba(255,255,255,.6);border:3px solid rgba(0,0,0,.35)}
+body:not(.playing) #atk,body:not(.playing) #hotbar,body:not(.playing) #top{display:none}
 #atk{position:fixed;right:calc(env(safe-area-inset-right) + var(--m));bottom:calc(env(safe-area-inset-bottom) + var(--m) + var(--sl) + 14px + var(--d)*.15);width:calc(var(--d)*.6);height:calc(var(--d)*.6);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;border:3px solid rgba(255,255,255,.45);touch-action:none;image-rendering:pixelated}
 #atk.on,#bld.on,#rem.on{background-color:rgba(255,255,255,.3)}
 #bld,#rem{position:fixed;width:calc(var(--d)*.42);height:calc(var(--d)*.42);border-radius:50%;background:rgba(0,0,0,.28) center/55% no-repeat;border:3px solid rgba(255,255,255,.45);touch-action:none;image-rendering:pixelated}
@@ -98,6 +96,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 .craftrow{display:flex;align-items:center;gap:10px;justify-content:center}
 .arrow{font-size:22px}
 .hbrow{display:flex;gap:14px;justify-content:center}
+.trash{background-color:#5a2a24!important;background-position:center!important;background-size:70%!important;background-repeat:no-repeat!important;image-rendering:pixelated}
 #palette{display:none;grid-template-columns:repeat(9,var(--is));max-height:calc(var(--is)*3.4);overflow-y:auto}
 #held{position:fixed;pointer-events:none;width:var(--is);height:var(--is);margin:calc(var(--is)*-.5) 0 0 calc(var(--is)*-.5);display:flex;align-items:center;justify-content:center}
 #held img{width:80%}#held b{position:absolute;right:0;bottom:0;font:bold 11px monospace;color:#fff;text-shadow:1px 1px 0 #000}
@@ -111,7 +110,6 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <canvas id="c"></canvas>
 <div id="top"><div id="hearts"></div><div id="mode"></div><div id="hud"></div></div>
 <div id="msg"></div>
-<div id="js"><div id="kn"></div></div>
 <div id="atk"></div>
 <div id="bld"></div>
 <div id="rem"></div>
@@ -127,7 +125,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
  <div class="hbrow"><div id="agrid" class="grid"></div><div id="bpslot" class="grid"></div><div id="armpts" style="align-self:center;font-size:12px"></div></div>
  <div id="mgrid" class="grid"></div>
  <div id="bpwrap"><div class="sect" style="font-size:12px;text-align:center">Backpack</div><div id="bgrid" class="grid"></div></div>
- <div class="hbrow"><div id="iw" class="grid"></div><div id="ih" class="grid"></div></div>
+ <div class="hbrow"><div id="iw" class="grid"></div><div id="ih" class="grid"></div><div class="grid"><div class="slot trash" data-act="trash" id="trash"></div></div></div>
 </div><div id="held"></div><div id="tip"></div></div>
 <div id="ui">
  <div id="scr-title" class="scr"><h1>STONE AGE</h1><div class="sub">a prehistoric survival demo</div><button data-act="go-saves">Play</button><button data-act="go-lib">Library</button></div>
@@ -139,7 +137,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <script>
 (()=>{
 'use strict';
-const T=16,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),hud=$('hud'),jsEl=$('js'),kn=$('kn'),atkEl=$('atk');
+const T=16,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),hud=$('hud'),atkEl=$('atk');
 // ---------- art helpers ----------
 let seed=11;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c};
@@ -529,12 +527,18 @@ function rarity(s){const tw=SP.reduce((a,q)=>a+q.wt,0),p=s.wt/tw*100;return(p>=1
 function recipeHTML(id){const r=RECIPE[id];if(!r)return'';const pat=r.pat.map(row=>row.padEnd(r.pat.length==1?1:r.pat[0].length));
  return`<div class="grid mini" style="grid-template-columns:repeat(${pat[0].length},28px)">${pat.map(row=>[...row].map(ch=>`<div class="slot${ch=='M'?' gold':''}">${ch!=' '?`<img src="${IT[r.key[ch]].url}">`:''}</div>`).join('')).join('')}</div>`}
 function libList(){const b=$('libbody');
- if(libTab=='creatures')b.innerHTML=SP.map((s,i)=>`<div class="row" data-act="sel" data-i="${i}"><img src="${s.fr[0].toDataURL()}" style="height:${s.h*1.6}px"><span class="nm">${s.n}</span><span class="tag ${s.diet}">${DIET[s.diet][0]}</span></div>`).join('');
- else{const ids=libTab=='weapons'?ITL.filter(id=>IT[id].wp):ITL.filter(id=>!IT[id].wp);let last='';
+ if(libTab=='creatures')b.innerHTML='<div class="sect">Dinosaurs</div>'+SP.map((s,i)=>`<div class="row" data-act="sel" data-i="${i}"><img src="${s.fr[0].toDataURL()}" style="height:${s.h*1.6}px"><span class="nm">${s.n}</span><span class="tag ${s.diet}">${DIET[s.diet][0]}</span></div>`).join('')+'<div class="sect">Fish</div>'+FISH.map(f=>`<div class="row" data-act="sel" data-i="${f[0]}"><img src="${IT[f[0]].url}"><span class="nm">${f[1]}</span><span class="tag">fish</span></div>`).join('');
+ else{const ids=libTab=='weapons'?ITL.filter(id=>IT[id].wp):ITL.filter(id=>!IT[id].wp&&!IT[id].food);let last='';
   b.innerHTML=ids.map(id=>{const it=IT[id],grp=it.wp?WT[it.wp].n+'s':it.grp||'';const hd=grp&&grp!=last?`<div class="sect">${grp}</div>`:'';last=grp;
    return hd+`<div class="row" data-act="sel" data-i="${id}"><img src="${it.url}"><span class="nm">${it.n}</span>${it.wp?`<span class="tag">dmg ${wdmg(it)}</span>`:''}</div>`}).join('')}}
 function libDetail(){const b=$('libbody');let left,rows,fact;
- if(libTab=='creatures'){const s=SP[libSel];left='<canvas id="anim"></canvas>';fact=s.fact;
+ const FR={minnow:['5–10 cm','a few grams'],gar:['up to 3 m','up to 150 kg'],sturgeon:['up to 3 m+','up to 800 kg'],coelacanth:['about 2 m','about 90 kg']};
+ if(libTab=='creatures'&&FR[libSel]){const f=FISH.find(q=>q[0]==libSel),it=IT[libSel],tot=FISH.reduce((a,q)=>a+q[3],0);
+  rows=[['Habitat','Lakes and ponds'],['Real size',FR[libSel].join(' · ')],['Catch chance',`${Math.round(f[3]/tot*100)}% of bites`],['How to catch','Craft a fishing rod, face water within 4 tiles and press the action button. Reel in when "!" appears.'],['Heals',hearts$(f[2])+' when eaten'],['Stack',`up to ${it.st}`]];
+  b.innerHTML=`<div class="dd"><div class="l"><canvas id="anim"></canvas><p class="fact">${f[7]}</p></div><div class="r"><h2>${f[1]}</h2><table>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div></div>`;
+  const c=$('anim'),dpr=devicePixelRatio||1,W=96,H=64,k=Math.max(1,Math.floor(c.parentNode.clientWidth*dpr/W));c.width=W*k;c.height=H*k;c.style.width=W*k/dpr+'px';
+  const im=new Image();im.src=it.url;la={fish:im,g:c.getContext('2d'),x:W/2,y:H/2,dir:1,t:0,k,W,H};return}
+ if(libTab=='creatures'){const s=SP[+libSel];left='<canvas id="anim"></canvas>';fact=s.fact;
   rows=[['Diet',DIET[s.diet][0]],['Temper',DIET[s.diet][1]],['Real size',`${s.len} long · ${s.mass}`],['Game size',`${s.w}×${s.h} px`],
    ['Speed',`${(s.spd/T).toFixed(1)} tiles/s — ${s.spd>44?'faster than you':'slower than you'}`],['Health',`${s.hp} HP`],['Damage',hearts$(s.dmg)+(s.dmg?' per bite':'')],
    ['Drops',`Sinew ×${s.w>=32?2:1}${s.fe?`, Feather ×${s.fe}`:''}${s.diet=='H'?`, Leather ×${s.w>=32?2:1}`:''}`],['Rarity',rarity(s)]];
@@ -554,13 +558,16 @@ function libDetail(){const b=$('libbody');let left,rows,fact;
  if(!it.wp&&!it.fact)b.querySelector('.fact').classList.add('info')}
 function libRender(){document.querySelectorAll('.tabs button').forEach(e=>e.classList.toggle('on',e.dataset.t==libTab));la=null;libSel===null?libList():libDetail();$('libbody').scrollTop=0}
 function drawLA(dt){const a=la;if(!a)return;const g=a.g,s=a.s;
+ if(a.fish){a.t+=dt;a.x+=a.dir*14*dt;if(a.x>a.W-14)a.dir=-1;if(a.x<14)a.dir=1;g.setTransform(a.k,0,0,a.k,0,0);g.imageSmoothingEnabled=false;
+  for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(water,x*16,y*16);const fy=Math.round(a.H/2+Math.sin(a.t*2)*6);
+  g.save();g.translate(Math.round(a.x),fy);if(a.dir<0)g.scale(-1,1);g.drawImage(a.fish,-16,-16,32,32);g.restore();return}
  if(a.pause>0){a.pause-=dt;a.t=0}else{a.x+=(a.dir==3?1:-1)*Math.min(s.spd,30)*.6*dt;a.t+=dt;if(a.x>a.W-s.w/2-4){a.dir=2;a.pause=.8}if(a.x<s.w/2+4){a.dir=3;a.pause=.8}if(Math.random()<.004)a.pause=1.2}
  g.setTransform(a.k,0,0,a.k,0,0);g.imageSmoothingEnabled=false;for(let y=0;y<4;y++)for(let x=0;x<6;x++)g.drawImage(grass[(x*7+y*3)%5==3?2:(x+y)%3?0:1],x*16,y*16);
  const im=(a.dir==3?s.fr:s.fl)[a.pause>0?0:SEQ[Math.floor(a.t*7)%4]],fy=a.H-10;g.fillStyle='rgba(0,0,0,.28)';g.fillRect(Math.round(a.x)-s.hw,fy-1,s.hw*2,2);g.drawImage(im,Math.round(a.x-s.w/2),fy-s.h+2)}
 function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style.display=on?'block':'none';
  if(on)e.innerHTML='<div class="list">'+Object.keys(RECIPE).filter(id=>!/^(stone|copper|iron)_/.test(id)).map(id=>`<div class="row"><div>${recipeHTML(id)}</div><span>➜</span><img src="${IT[id].url}" style="height:28px"><span class="nm">${IT[id].wp&&PAT[IT[id].wp]?WT[IT[id].wp].n+' (gold = material)':IT[id].n}${RECIPE[id].n>1?' ×'+RECIPE[id].n:''}</span></div>`).join('')+'</div>'}
 // ---------- input ----------
-const keys={};let jx=0,jy=0,jid=null,pd=null;
+const keys={};let jx=0,jy=0,pd=null;
 const SLOTKEYS=['w0','w1','h0','h1','h2','h3'];
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='play')return;
  if(k=='e'||k=='i'){invOpen?closeInv():openInv(2)}else if(k=='escape')closeInv();
@@ -568,12 +575,14 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(mode!='p
  else if(k>='1'&&k<='6'){act=SLOTKEYS[k-1];const x=activeItem();if(build.on&&x&&BUILD[x.id])build.item=x.id;renderHotbar()}else if(k==' '||k=='j'||k=='k')action();
  if(e.key.startsWith('Arrow')||k==' ')e.preventDefault()});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
-function joy(e){const b=jsEl.getBoundingClientRect(),r=b.width/2;let dx=e.clientX-(b.left+r),dy=e.clientY-(b.top+r);const m=Math.hypot(dx,dy),lim=r*.58;
- if(m>lim){dx*=lim/m;dy*=lim/m}kn.style.transform=`translate(${dx}px,${dy}px)`;jx=dx/lim;jy=dy/lim}
-jsEl.addEventListener('pointerdown',e=>{jid=e.pointerId;jsEl.setPointerCapture(jid);joy(e);e.preventDefault()});
-jsEl.addEventListener('pointermove',e=>{if(e.pointerId===jid)joy(e)});
-const rel=e=>{if(e.pointerId===jid){jid=null;jx=jy=0;kn.style.transform=''}};
-jsEl.addEventListener('pointerup',rel);jsEl.addEventListener('pointercancel',rel);
+// swipe: touch in the lower-left zone (left half, bottom 2/3) and drag; the drag direction steers (anchor trails the finger)
+let sw=null;
+cv.addEventListener('pointerdown',e=>{if(mode!='play'||invOpen||sw||e.clientX>innerWidth/2||e.clientY<innerHeight/3)return;sw={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+cv.addEventListener('pointermove',e=>{if(!sw||e.pointerId!==sw.id)return;let dx=e.clientX-sw.x,dy=e.clientY-sw.y;const m=Math.hypot(dx,dy),dpr=devicePixelRatio||1,R=dpr>=2?7/25.4*445/dpr:28;
+ if(m>R){sw.x+=dx*(1-R/m);sw.y+=dy*(1-R/m);dx*=R/m;dy*=R/m}if(m<6){jx=jy=0;return}jx=dx/R;jy=dy/R});
+const rel=e=>{if(sw&&e.pointerId===sw.id){sw=null;jx=jy=0}};
+cv.addEventListener('pointerup',rel);cv.addEventListener('pointercancel',rel);
+$('trash').style.backgroundImage=`url(${mk(16,16,g=>{R(g,'#c8ccd4',3,3,10,2);R(g,'#c8ccd4',6,1,4,2);R(g,'#9a9aa4',4,5,8,9);R(g,'#6e6e78',5,6,1,7);R(g,'#6e6e78',7,6,1,7);R(g,'#6e6e78',9,6,1,7);R(g,'#6e6e78',11,6,1,7)}).toDataURL()})`;
 atkEl.addEventListener('pointerdown',e=>{atkEl.classList.add('on');action();e.preventDefault()});
 const hammer=mk(12,12,g=>{line(g,'#7a4a26',2,10,7,5,2);R(g,'#9a9aa4',5,1,6,3);R(g,'#6e6e78',5,4,6,1);R(g,'#c8ccd4',6,1,2,1)}).toDataURL();
 for(const[id,fn,ic]of[['bld',()=>setBuild(!build.on),hammer],['rem',()=>buildRemove(),IT.stone_pickaxe.url]]){const el=$(id);el.style.backgroundImage=`url(${ic})`;
@@ -597,11 +606,12 @@ function onAct(a,el,right){const i=+el.dataset.i;
  else if(a=='del'){if(pendingDel==i){localStorage.removeItem(SKEY(i));pendingDel=-1}else pendingDel=i;renderSaves()}
  else if(a=='lib-back'){if(libSel!==null){libSel=null;libRender()}else show('title')}
  else if(a=='tab'){libTab=el.dataset.t;libSel=null;libRender()}
- else if(a=='sel'){libSel=libTab=='creatures'?i:el.dataset.i;libRender()}
+ else if(a=='sel'){libSel=el.dataset.i;libRender()}
  else if(a=='hb'){act=el.dataset.s;const x=activeItem();if(build.on&&x&&BUILD[x.id])build.item=x.id;renderHotbar()}
  else if(a=='inv')openInv(2);
  else if(a=='slot'){const k=el.dataset.s;clickSlot(k,right);if(invOpen){const[l,j]=slotRef(k),x=held||l[j];showTip(`[data-s="${k}"]`,x&&x.id)}}
  else if(a=='out'){const r=craft&&craft.res;clickOut();showTip('[data-act=out]',held?held.id:r&&r.out)}
+ else if(a=='trash'){if(held){toast(`Trashed ${held.n>1?held.n+' ':''}${IT[held.id].n}`);held=null;renderInv()}else toast('Pick up an item, then tap the bin to trash it')}
  else if(a=='pal'){clickPalette(el.dataset.id);showTip(`[data-id="${el.dataset.id}"]`,el.dataset.id)}
  else if(a=='close')closeInv();
  else if(a=='quit')quitToMenu();
