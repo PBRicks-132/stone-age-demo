@@ -958,18 +958,19 @@ document.addEventListener('touchmove',e=>{if(!e.target.closest('.scroll'))e.prev
 const LOGO=(()=>{const F={R:'11110100011000111110101001001010001',O:'01110100011000110001100011000101110',C:'01111100001000010000100001000001111',K:'10001100101010011000101001001010001',
  S:'01111100001000001110000010000111110',A:'01110100011000111111100011000110001',N:'10001110011010110011100011000110001',D:'11110100011000110001100011000111110',
  Y:'10001100010101000100001000010000100',G:'01111100001000010111100011000101110',U:'10001100011000110001100011000101110'};
- const cells=(w,c)=>{const o=[];[...w].forEach((ch,i)=>{const g=F[ch];for(let k=0;k<35;k++)if(g[k]=='1')o.push([i*6*c+(k%5)*c,(k/5|0)*c])});return o};
- const C1=5,C2=2,W=7*6*C1-C1+8,top=4,H=top+7*C1+5+7*C2+6+7*C1+6,r=rng(9);
+ // bold: every lit pixel also lights the one to its right, so glyphs are 6 wide with a 7-cell advance
+ const cells=(w,c)=>{const o=[];[...w].forEach((ch,i)=>{const g=F[ch];for(let row=0;row<7;row++)for(let col=0;col<6;col++)if(g[row*5+col]=='1'&&col<5||col>0&&g[row*5+col-1]=='1')o.push([i*7*c+col*c,row*c])});return o};
+ const C1=5,C2=2,W=7*7*C1-C1+8,top=4,H=top+7*C1+5+7*C2+6+7*C1+6,r=rng(9);
  return mk(W,H,g=>{
   // ROCKS: bevelled stone blocks with a dark outline and a few chips
-  const x1=(W-(5*6*C1-C1))/2|0,a=cells('ROCKS',C1).map(([x,y])=>[x+x1,y+top]);
+  const x1=(W-(5*7*C1-C1))/2|0,a=cells('ROCKS',C1).map(([x,y])=>[x+x1,y+top]);
   a.forEach(([x,y])=>R(g,'#1c1610',x-2,y-2,C1+4,C1+4));
   const has=(L,x,y)=>L.some(([a,b])=>a==x&&b==y);
   a.forEach(([x,y])=>{const v=r();R(g,v<.3?'#8e8e9a':'#a2a2ac',x,y,C1,C1);for(let i=0;i<3;i++)R(g,r()<.5?'#b4b4be':'#82828e',x+(r()*C1|0),y+(r()*C1|0),1,1);
    if(!has(a,x,y-C1))R(g,'#dcdce4',x,y,C1,1);if(!has(a,x-C1,y))R(g,'#c4c4ce',x,y,1,C1);if(!has(a,x,y+C1))R(g,'#55555f',x,y+C1-1,C1,1);if(!has(a,x+C1,y))R(g,'#62626e',x+C1-1,y,1,C1);
    if(v>.9){R(g,'#44444e',x+1,y+1,1,2);R(g,'#44444e',x+2,y+3,2,1)}if(v<.06)R(g,'#6a9a40',x,y+C1-2,3,1)});
   // AND
-  const y2=top+7*C1+5,x2=(W-(3*6*C2-C2))/2|0;cells('AND',C2).forEach(([x,y])=>{R(g,'#2a1a0c',x+x2-1,y+y2-1,C2+2,C2+2)});cells('AND',C2).forEach(([x,y])=>R(g,'#f0d090',x+x2,y+y2,C2,C2));
+  const y2=top+7*C1+5,x2=(W-(3*7*C2-C2))/2|0;cells('AND',C2).forEach(([x,y])=>{R(g,'#2a1a0c',x+x2-1,y+y2-1,C2+2,C2+2)});cells('AND',C2).forEach(([x,y])=>R(g,'#f0d090',x+x2,y+y2,C2,C2));
   // RAYGUNS: green glow, dark outline, gradient fill with scanlines
   const y3=y2+7*C2+6,x3=4,b=cells('RAYGUNS',C1).map(([x,y])=>[x+x3,y+y3]);
   g.save();g.shadowColor='rgba(120,255,110,.9)';g.shadowBlur=6;b.forEach(([x,y])=>R(g,'#0c3a16',x-2,y-2,C1+4,C1+4));g.restore();
