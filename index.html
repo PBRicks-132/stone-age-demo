@@ -755,7 +755,7 @@ function dayTick(dt){if(intro>=0||sleep)return;const was=isNight();dayT=(dayT+dt
   if(dinos.filter(d=>d.s.diet=='C'&&!d.s.tribe&&Math.hypot(d.x-pl.x,d.y-pl.y)<320).length<3&&Math.random()<.6){const pool=SP.filter(s=>s.diet=='C'),s=pool[Math.random()*pool.length|0];
    for(let j=0;j<12;j++){const a=Math.random()*6.283,r=Math.max(VW,VH)*.62,x=pl.x+Math.cos(a)*r,y=pl.y+Math.sin(a)*r;if(!inb(x/T|0,y/T|0)||hit(x,y,s.hw,s.hh))continue;
     dinos.push({s,x,y,dir:x<pl.x?3:2,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:chunkAt(x/T|0,y/T|0).k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}
- const left=Math.ceil((now?CYC-dayT:DAYL-dayT)),txt=`${now?'☾ Night':'☀ Day'} · ${left/60|0}:${String(left%60).padStart(2,'0')} left`;if(txt!=clockTxt)$('clock').textContent=clockTxt=txt}
+ const gm=(Math.floor((now?1200+(dayT-DAYL)/(CYC-DAYL)*600:360+dayT/DAYL*840)/10+1e-6)*10)%1440,txt=`${now?'☾':'☀'} ${String(gm/60|0).padStart(2,'0')}:${String(gm%60).padStart(2,'0')}`;if(txt!=clockTxt)$('clock').textContent=clockTxt=txt}
 function respawnAt(){pl.x=SX*T+8;pl.y=SY*T+10;const b=pl.bed;if(!b)return;
  if(objAt(b.x,b.y)!=40){pl.bed=null;setTimeout(()=>{toast('Your bed is gone, so you woke up back at the start.');toastT=4},50);return}
  for(const[dx,dy]of[[0,1],[0,-1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]]){const x=(b.x+dx)*T+8,y=(b.y+dy)*T+10;if(!hit(x,y,4,4)){pl.x=x;pl.y=y;pl.dir=dy<0?1:0;return}}pl.x=b.x*T+8;pl.y=(b.y+1)*T+10}
