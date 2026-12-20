@@ -495,8 +495,8 @@ item('bucket','Bucket',1,g=>{R(g,'#5a3519',3,4,10,10);R(g,'#8a5a32',4,4,8,10);fo
 item('water_bucket','Bucket of Water',1,g=>{g.drawImage(IT.bucket.c,0,0);R(g,'#3a8ad0',4,4,8,1);R(g,'#9ad8ff',5,4,2,1)},{grp:'Gear',info:'Dirty water. Pour it into a water filter (face the filter and press the action button), then fill a canteen from the filter.'});
 item('canteen','Canteen',1,g=>{line(g,'#5e3719',3,2,6,5,1);line(g,'#5e3719',13,2,10,5,1);ell(g,'#6a3a1a',8,10,5,5);ell(g,'#9a5e30',8,10,4,4);R(g,'#b87a48',6,8,2,1);R(g,'#6e6e78',7,3,3,3);R(g,'#9a9aa4',7,3,3,1)},{grp:'Gear',info:'Fill it at a water filter that has finished filtering. Drinking from a full canteen is the only safe way to quench thirst.'});
 item('canteen_water','Canteen (Clean Water)',1,g=>{g.drawImage(IT.canteen.c,0,0);ell(g,'#3a8ad0',8,10,2,2);R(g,'#9ad8ff',7,9,1,1);R(g,'#4aa0e0',7,3,3,1)},{drink:4,grp:'Food',info:'Clean filtered water. Drink it to fill 4 thirst; the canteen stays empty afterwards so you can refill it.'});
-item('campfire','Campfire',16,g=>g.drawImage(CF[0],0,0),{place:30,grp:'Gear',info:'Place it and face it with raw meat or fish to cook. It burns out after about 5 minutes; face the ashes with wood to relight it.'});
-item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],0,0),{place:32,grp:'Gear',info:'A stone fire ring fed with coal. Cook raw meat and fish on it. Never burns out.'});
+item('campfire','Campfire',16,g=>g.drawImage(CF[0],0,0),{place:30,grp:'Gear',info:'Place it and face it with raw meat or fish to cook: up to 4 at once, 30s each. It burns out after about 5 minutes; face the ashes with wood to relight it.'});
+item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],0,0),{place:32,grp:'Gear',info:'A stone fire ring fed with coal. Cook up to 6 raw meat or fish at once, 30s each. Never burns out.'});
 item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Pour in up to 4 buckets of water. Each bucket takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
 item('table','Crafting Table',64,g=>g.drawImage(tableSpr,0,0),{place:5,grp:'Gear',info:'Place it on the ground, then face it and press the action button (or tap it) to use the 3×3 grid.'});
 const WT={club:{n:'Club',dmg:2,reach:11,cd:.55,f:'Clubs are among the oldest weapons; a simple heavy branch needs almost no shaping.'},
@@ -548,7 +548,7 @@ function weatherDraw(g,a){const snow=curB==3,dt=Math.min(.05,nowT-wLast||0);wLas
   else{const k=1-s.t/.22,r=1+k*3*s.z;g.fillStyle=`rgba(200,220,255,${.5*(1-k)})`;g.fillRect(Math.round(s.x-r),Math.round(s.y),1,1);g.fillRect(Math.round(s.x+r),Math.round(s.y),1,1);if(k<.4)g.fillRect(Math.round(s.x),Math.round(s.y-1-k*4),1,1)}}
  for(const p of WP){if(snow){const sz=p.z>.85?3:p.z>.55?2:1,x=Math.round(p.x),y=Math.round(p.y);g.fillStyle=`rgba(70,90,130,${.25+.3*p.z})`;g.fillRect(x+1,y+1,sz,sz);g.fillStyle=`rgba(255,255,255,${.6+.4*p.z})`;g.fillRect(x,y,sz,sz)}
   else{const L=3+p.z*7,vy=200+260*p.z;g.strokeStyle=`rgba(185,205,255,${.18+.42*p.z})`;g.lineWidth=p.z>.8?1.2:.8;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-wind*L,p.y-L);g.stroke()}}}
-let fires={},filt={},nowT=0,wx={rain:0,a:0,next:40,bio:0},coldT=0,curB=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
+let fires={},filt={},cook={},nowT=0,wx={rain:0,a:0,next:40,bio:0},coldT=0,curB=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
 let SEED=1337,mods={},lvl=0,cave=null,wmods=null,wdrops=[],caveRet=null,trans=null,lvlBan=0,deepest=0;const CW=48;
 const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t);
@@ -792,11 +792,32 @@ function dropAll(){if(creative()||!inv)return;if(invOpen)closeInv();const inCave
  for(const l of L)if(l)for(let i=0;i<l.length;i++){const s=l[i];if(!s)continue;const o={x:x+(Math.random()*10-5),y:y+(Math.random()*8-4),id:s.id,n:s.n,t:0,d:s.d};(inCave?wdrops:drops).push(o);l[i]=null;n++}
  if(held){(inCave?wdrops:drops).push({x,y,id:held.id,n:held.n,t:0});held=null}if(n)toast(inCave?'Your things were left at the cave entrance':'Your things were left where you fell');changed()}
 function swapActive(id){const ref=slotRef(act),s=ref[0][ref[1]];if(s.n<=1){s.id=id;delete s.d;changed()}else{s.n--;changed();const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1)}}
+function progInd(){const vx0=camX-16,vy0=camY-16,vx1=camX+VW+16,vy1=camY+VH+16,pulse=Math.sin(nowT*6)*.5+.5;
+ const ring=(cx,cy,f,col,n,ico)=>{ctx.fillStyle='rgba(20,14,10,.78)';ctx.beginPath();ctx.arc(cx,cy,5.5,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx,cy,4,0,6.283);ctx.stroke();
+  if(f>0){ctx.strokeStyle=col;ctx.beginPath();ctx.arc(cx,cy,4,-1.5708,-1.5708+6.283*Math.min(1,f));ctx.stroke()}
+  if(ico)ctx.drawImage(ico,cx-3,cy-3,6,6);if(n>1){ctx.font='bold 5px monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(n,cx+5.5,cy+7.5);ctx.fillStyle='#fff';ctx.fillText(n,cx+5,cy+7)}};
+ const bub=(cx,cy,ico,n,col)=>{const b=Math.round(pulse*1.5);ctx.fillStyle=col;ctx.beginPath();ctx.arc(cx,cy-b,5.5,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();
+  ctx.drawImage(ico,cx-4,cy-b-4,8,8);if(n>1){ctx.font='bold 5px monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(n,cx+5.5,cy-b+7.5);ctx.fillStyle='#fff';ctx.fillText(n,cx+5,cy-b+7)}};
+ for(const k in cook){const c=cook[k];if((c.z||0)!=lvl)continue;const[x,y]=k.split(',').map(Number),px=x*T+8,py=y*T-6;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;
+  if(c.done.length){bub(px-(c.q.length?7:0),py,IT[c.done[0]].c,c.done.length,'rgba(240,160,60,.95)')}
+  if(c.q.length){const lit=objAt(x,y)!=31,f=Math.max(...c.q.map(e=>e.t))/30;ring(px+(c.done.length?7:0),py,f,lit?'#ffa040':'#8a8a8a',c.q.length,null)}}
+ for(const k in filt){const f=filt[k];if(!f.raw&&!f.clean)continue;const[x,y]=k.split(',').map(Number);if(objAt(x,y)!=33)continue;const px=x*T+8,py=y*T-6;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;
+  if(f.clean)bub(px-(f.raw?7:0),py,IT.canteen_water.c,f.clean,'rgba(60,140,220,.95)');
+  if(f.raw)ring(px+(f.clean?7:0),py,f.t/30,'#5ab8ff',f.raw,null)}
+ ctx.textAlign='left'}
 function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];
  if(o>=30&&o<=33&&it&&(it.food||it.drink))return 0; // eating/drinking beats using the fire or filter
- if(o==30||o==32){if(it&&it.raw){const ref=slotRef(act);take1(ref);if(creative()&&0);const left=addItem(it.raw,1);if(left)dropItem(pl.x,pl.y+10,it.raw,1);burst(tx*T+8,ty*T+4,'#ffb050',6);toast(`Cooked ${IT[it.raw].n.replace('Cooked ','')}`);return 1}
-  toast(o==30?`Hold raw meat or fish to cook it · burns ${Math.ceil((fires[k]||{left:0}).left/60)} more min`:'Hold raw meat or fish to cook it');return 1}
- if(o==31){if(s&&s.id=='wood'){take1(slotRef(act));setObj(tx,ty,30);fires[k]={left:300,z:lvl};burst(tx*T+8,ty*T+6,'#ffb050',8);toast('Relit the campfire');return 1}toast('Burnt out · face it with wood to relight');return 1}
+ if(o>=30&&o<=32){const c=cook[k],cap=o==32?6:4;let got=0;
+  if(c&&c.done.length){for(const id of c.done){const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1);got++}c.done=[];burst(tx*T+8,ty*T+4,'#ffd080',6)}
+  if(c&&!c.q.length&&!c.done.length)delete cook[k];
+  if(o==31&&s&&s.id=='wood'){take1(slotRef(act));setObj(tx,ty,30);fires[k]={left:300,z:lvl};burst(tx*T+8,ty*T+6,'#ffb050',8);toast(got?`Took ${got} cooked · relit the campfire`:'Relit the campfire');return 1}
+  if(it&&it.raw){if(o==31){toast(got?`Took ${got} cooked · relight the fire with wood first`:'Burnt out · face it with wood to relight');return 1}
+   const cc=cook[k]||(cook[k]={q:[],done:[],z:lvl});if(cc.q.length+cc.done.length>=cap){toast(`The fire is full (${cap}/${cap})`);return 1}
+   take1(slotRef(act));cc.q.push({id:it.raw,t:0});burst(tx*T+8,ty*T+4,'#ffb050',5);toast(`${got?`Took ${got} cooked · `:''}Cooking ${IT[it.raw].n.replace('Cooked ','')} · ${cc.q.length}/${cap} · 30s`);return 1}
+  const cc=cook[k],st=cc&&cc.q.length?` · ${cc.q.length} cooking, next in ${Math.ceil(30-Math.max(...cc.q.map(e=>e.t)))}s`:'';
+  if(got){toast(`Took ${got} cooked food${st}`);return 1}
+  toast(o==31?`Burnt out · face it with wood to relight${st}`:o==30?`Hold raw meat or fish to cook it (4 max) · burns ${Math.ceil((fires[k]||{left:0}).left/60)} more min${st}`:`Hold raw meat or fish to cook it (6 max)${st}`);return 1}
  if(o==33){const f=filt[k]||(filt[k]={raw:0,clean:0,t:0});
   if(s&&s.id=='water_bucket'){if(f.raw+f.clean>=4){toast('The filter is full');return 1}f.raw++;swapActive('bucket');burst(tx*T+8,ty*T+4,'#4aa0e0',6);toast('Poured in · filtering…');return 1}
   if(s&&s.id=='canteen'){if(f.clean>0){f.clean--;swapActive('canteen_water');burst(tx*T+8,ty*T+10,'#9ad8ff',5);toast('Filled the canteen with clean water');return 1}toast(f.raw?`Still filtering… ${Math.ceil(30-f.t)}s`:'The filter is empty · pour in a bucket of water');return 1}
@@ -813,7 +834,7 @@ function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick somethi
  const ref=findStack(s=>s.id==build.item);if(!creative()&&!ref){toast(`No ${IT[build.item].n.toLowerCase()} left`);return}
  if(!canPlace(tx,ty)){toast("Can't build there");return}setObj(tx,ty,BUILD[build.item]);if(BUILD[build.item]==30)fires[tx+','+ty]={left:300,z:lvl};burst(tx*T+8,ty*T+8,'#c8b090',4);if(ref)take1(ref);renderHotbar()}
 function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=o==30?'campfire':o==31?null:UNBUILD[o];if(!id){toast('Only things you built can be removed');return}
- setObj(tx,ty,0);dropChest(tx,ty);delete fires[tx+','+ty];delete filt[tx+','+ty];burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
+ setObj(tx,ty,0);dropChest(tx,ty);delete fires[tx+','+ty];delete filt[tx+','+ty];{const c=cook[tx+','+ty];if(c){for(const e of c.q)dropItem(tx*T+8,ty*T+12,Object.keys(IT).find(i=>IT[i].raw==e.id)||e.id,1);for(const id of c.done)dropItem(tx*T+8,ty*T+12,id,1);delete cook[tx+','+ty]}}burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
 // ---------- fishing ----------
 // bite -> screen flicker -> name banner -> reel minigame: hold to lift the green bar, keep the fish inside it until the meter fills
 const MGD=[{bh:.34,sp:2.2,hop:.3,dw:1.3},{bh:.28,sp:3,hop:.42,dw:1.05},{bh:.23,sp:3.8,hop:.55,dw:.8},{bh:.19,sp:4.8,hop:.7,dw:.6}];
@@ -986,10 +1007,10 @@ const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
-function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
+function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
- SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
+ SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
@@ -1228,6 +1249,7 @@ function update(dt){
   knock(pl,dt,4,4);if(!trans)checkPortal();trapUpdate(dt);
   if(autoSwing&&pl.acd<=0&&!build.on&&(atkEl.classList.contains('on')||keys[' ']||keys.j||keys.k))action(); // holding the button keeps chopping / mining / firing
   for(const k in fires){const f=fires[k];if((f.z||0)!=lvl)continue;if((f.left-=dt)<=0){delete fires[k];const[x,y]=k.split(',').map(Number);if(objAt(x,y)==30)setObj(x,y,31)}}
+  for(const k in cook){const c=cook[k];if((c.z||0)!=lvl)continue;const[x,y]=k.split(',').map(Number),o=objAt(x,y);if(o!=30&&o!=32)continue;for(let i=c.q.length-1;i>=0;i--){const e=c.q[i];if((e.t+=dt)>=30){c.q.splice(i,1);c.done.push(e.id);burst(x*T+8,y*T+4,'#ffd080',8)}}}
   for(const k in filt){const f=filt[k];if(f.raw>0){if((f.t+=dt)>=30){f.t=0;f.raw--;f.clean++}}else f.t=0}
   if(pl.poison>0&&(pl.pt=(pl.pt||0)+dt)>1.2){pl.pt=0;pl.poison--;if(!creative()){pl.hp=Math.max(0,pl.hp-1);hearts();burst(pl.x,pl.y-8,'#5ad05a',5);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent='Poisoned by a dart trap';$('msg').style.display='block'}}}
   {const nb=biomeAt(pl.x/T|0,pl.y/T|0);if(nb!=curB){curB=nb;modeLabel();if(nb)toast(['','Desert · you get thirsty faster','Rainforest · expect rain','Snowfield · wear 6+ armor or stay near a fire'][nb])}}
@@ -1338,6 +1360,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  L.sort((a,b)=>a.y-b.y);
  for(const o of L){if(o.hand){const h=o.hand;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.a);if(h.fl)ctx.scale(-1,1);ctx.drawImage(h.c,-2,-9,11,11);ctx.restore();continue}if(o.s)sh(o.e.x,o.e.y,o.s);ctx.drawImage(o.i,o.x,o.dy);
   const d=o.e;if(d&&d.s&&d.bar>0){const w=Math.round(d.s.w*.6),bx=Math.round(d.x-w/2),by=o.dy-3;R(ctx,'#000',bx-1,by-1,w+2,3);R(ctx,'#e23b3b',bx,by,w,1);R(ctx,'#5ad05a',bx,by,Math.round(w*d.hp/d.s.hp),1)}}
+ progInd();
  for(const p of projs){const m=Math.hypot(p.vx,p.vy),ux=p.vx/m,uy=p.vy/m,x=Math.round(p.x),y=Math.round(p.y);
   if(p.kind=='slingshot')R(ctx,'#9a9aa4',x-1,y-1,2,2);else{const n=p.kind=='atlatl'?10:6;line(ctx,'#8a5a32',x,y,Math.round(x-ux*n),Math.round(y-uy*n));R(ctx,p.kind=='atlatl'?HC[IT[p.id].tier]:'#c8ccd4',x,y,1,1)}}
  if(pl.atk>0&&!pl.dead&&mode=='play'){const pts=ARC[pl.dir],n=Math.min(5,1+Math.floor((1-pl.atk/.22)*5));
@@ -1361,7 +1384,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
