@@ -188,12 +188,18 @@ const woodWall=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#7a4a26',0,10,
  R(g,'#b07a44',0,0,16,10);R(g,'#8a5a32',0,3,16,1);R(g,'#8a5a32',0,7,16,1);R(g,'#c99258',0,0,16,1);[[3,1],[12,5],[6,8]].forEach(([x,y])=>R(g,'#4a2a12',x,y,1,1))});
 const stoneWall=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#6e6e78',0,10,16,8);R(g,'#4a4a55',0,17,16,1);R(g,'#55555f',0,13,16,1);[3,10].forEach(x=>R(g,'#55555f',x,10,1,3));[6,13].forEach(x=>R(g,'#55555f',x,14,1,3));
  R(g,'#9a9aa4',0,0,16,10);R(g,'#b4b4c0',0,0,16,1);R(g,'#7a7a86',0,4,16,1);R(g,'#7a7a86',5,0,1,4);R(g,'#7a7a86',11,0,1,4);R(g,'#7a7a86',2,5,1,5);R(g,'#7a7a86',9,5,1,5)});
+const wallV=(st,up,dn)=>mk(16,20,g=>{const H=dn?16:10;
+ if(st){R(g,'#9a9aa4',0,0,16,H);if(!up)R(g,'#b4b4c0',0,0,16,1);for(let y=0;y<H;y++){const r=y%16;if(r==4||r==12){R(g,'#7a7a86',0,y,16,1);continue}(r>4&&r<12?[2,9]:[5,11]).forEach(x=>R(g,'#7a7a86',x,y,1,1))}
+  if(!dn){R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#6e6e78',0,10,16,8);R(g,'#4a4a55',0,17,16,1);R(g,'#55555f',0,13,16,1);[3,10].forEach(x=>R(g,'#55555f',x,10,1,3));[6,13].forEach(x=>R(g,'#55555f',x,14,1,3))}}
+ else{R(g,'#b07a44',0,0,16,H);for(let y=3;y<H;y+=4)R(g,'#8a5a32',0,y,16,1);if(!up)R(g,'#c99258',0,0,16,1);[[3,1],[12,5],[6,8],[10,13]].forEach(([x,y])=>y<H&&R(g,'#4a2a12',x,y,1,1));
+  if(!dn){R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#7a4a26',0,10,16,8);R(g,'#5e3719',0,17,16,1);[4,9,13].forEach(x=>R(g,'#5e3719',x,10,1,7))}}});
+const WALLV=[0,1].map(st=>[0,1,2,3].map(m=>wallV(st,m&1,m&2)));
 const SH=g=>R(g,'rgba(0,0,0,.25)',0,17,16,3),POST=(g,x)=>{R(g,'#6a4022',x,1,3,17);R(g,'#a0683a',x,1,3,1);R(g,'#5e3719',x,17,3,1)};
 const fenceSpr=mk(16,20,g=>{SH(g);R(g,'#b07a44',0,6,16,2);R(g,'#8a5a32',0,8,16,1);R(g,'#b07a44',0,12,16,2);R(g,'#8a5a32',0,14,16,1);POST(g,1);POST(g,12)});
 const gateSpr=mk(16,20,g=>{SH(g);for(const x of[5,8,11])R(g,'#b07a44',x,5,2,10);R(g,'#c99258',3,5,10,2);R(g,'#c99258',3,12,10,2);line(g,'#7a4a26',4,13,11,6,1);R(g,'#c8ccd4',3,9,1,2);POST(g,0);POST(g,13)});
 const gateOpenSpr=mk(16,20,g=>{SH(g);R(g,'#c99258',3,4,2,12);R(g,'#8a5a32',4,4,1,12);POST(g,0);POST(g,13)});
-const doorSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#b07a44',3,2,10,20);R(g,'#c99258',3,2,10,1);[6,9].forEach(x=>R(g,'#8a5a32',x,3,1,19));R(g,'#7a4a26',3,6,10,2);R(g,'#7a4a26',3,16,10,2);R(g,'#c8ccd4',11,11,1,2);R(g,'#e8e8f0',11,11,1,1)});
-const doorOpenSpr=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',0,21,16,3);R(g,'#5e3719',1,0,14,22);R(g,'#2a1a0e',3,2,10,20);R(g,'#3a2a1a',3,18,10,4);R(g,'#b07a44',3,2,2,20);R(g,'#c99258',3,2,1,20)});
+const doorSpr=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#5e3719',1,0,14,18);R(g,'#b07a44',3,2,10,16);R(g,'#c99258',3,2,10,1);[6,9].forEach(x=>R(g,'#8a5a32',x,3,1,15));R(g,'#7a4a26',3,5,10,2);R(g,'#7a4a26',3,13,10,2);R(g,'#c8ccd4',11,9,1,2);R(g,'#e8e8f0',11,9,1,1)});
+const doorOpenSpr=mk(16,20,g=>{R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#5e3719',1,0,14,18);R(g,'#2a1a0e',3,2,10,16);R(g,'#3a2a1a',3,14,10,4);R(g,'#b07a44',3,2,2,16);R(g,'#c99258',3,2,1,16)});
 const chestSpr=mk(16,16,g=>{R(g,'rgba(0,0,0,.25)',1,13,15,3);R(g,'#8a5a32',1,5,14,9);R(g,'#b07a44',1,2,14,4);R(g,'#c99258',1,2,14,1);R(g,'#5e3719',1,6,14,1);R(g,'#5e3719',1,13,14,1);R(g,'#6e6e78',3,2,1,12);R(g,'#6e6e78',12,2,1,12);R(g,'#ffd34d',7,5,2,3);R(g,'#a07a20',7,7,2,1)});
 // cave entrance: an 80x80 rocky outcrop (5x5 tiles) with the dark mouth at the bottom middle, cracks and fallen rocks around it
 const CAV=2;const caveMouth=mk(80,80,g=>{const W=80,id=g.createImageData(W,W),D=id.data,rr=rng(31),gr=[];for(let i=0;i<81;i++)gr.push(rr());
@@ -309,7 +315,7 @@ const HUT=mk(32,32,g=>{ell(g,'rgba(0,0,0,.28)',16,29,14,3);ell(g,'#4a3020',16,19
 const BED=mk(16,16,g=>{R(g,'rgba(0,0,0,.28)',1,13,15,3);R(g,'#5a3519',1,1,14,14);R(g,'#7a4a26',2,2,12,12);R(g,'#e8dcc0',3,2,10,3);R(g,'#c8bca0',3,4,10,1);
  R(g,'#8a5a34',2,5,12,9);R(g,'#a87a4a',3,6,10,7);for(let i=0;i<9;i++)R(g,i%2?'#6a4024':'#c8986a',3+rnd()*9|0,6+rnd()*6|0,2,1);R(g,'#5a3519',1,13,2,2);R(g,'#5a3519',13,13,2,2)});
 const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr,pyrSpr,nada,SPK[0],dartSpr,dartSpr,plateSpr,plateDown,goldChest,goldOpen,dartSpr,dartSpr,CF[0],CFOUT,FP[0],FILT0,TG[0],nada,HUT,TOTEM,BONES,DEN,BED],
- OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-8,-8,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-2,-2,0,0,-16,-24,0,-32,0],OBJDX={19:-PYR*16,14:-CAV*16,36:-8,39:-24},FLAT={38:1,15:1,21:1,24:1,25:1};
+ OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-4,-4,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-2,-2,0,0,-16,-24,0,-32,0],OBJDX={19:-PYR*16,14:-CAV*16,36:-8,39:-24},FLAT={38:1,15:1,21:1,24:1,25:1};
 const DARTV={22:[1,0],23:[-1,0],28:[0,1],29:[0,-1]};
 const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13,torch:18,campfire:30,fireplace:32,filter:33,bed:40},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest',18:'torch',32:'fireplace',33:'filter',40:'bed'};
 const CONN=new Set([6,7,8,9,10,11,12]),RAIL='#b07a44',RAILD='#8a5a32';
@@ -322,11 +328,13 @@ const FEN=Array.from({length:16},(_,m)=>mk(16,20,g=>{const h=m&10,v=m&5;R(g,'rgb
  const pt=v&&!h?6:2;R(g,'#6a4022',6,pt,4,18-pt);R(g,'#a0683a',6,pt,4,2);R(g,'#5e3719',6,17,4,1)}));
 const gateV=mk(16,20,g=>{R(g,'rgba(0,0,0,.22)',4,17,8,3);R(g,'#c99258',6,4,4,13);R(g,'#b07a44',7,4,1,13);line(g,RAILD,6,15,9,6,1);R(g,'#c8ccd4',8,5,1,1);R(g,'#6a4022',5,0,6,4);R(g,'#a0683a',5,0,6,1);R(g,'#6a4022',5,16,6,4);R(g,'#a0683a',5,16,6,1)});
 const gateVOpen=mk(16,20,g=>{R(g,'rgba(0,0,0,.22)',4,17,8,3);R(g,'#c99258',10,3,5,3);R(g,RAILD,10,5,5,1);R(g,'#6a4022',5,0,6,4);R(g,'#a0683a',5,0,6,1);R(g,'#6a4022',5,16,6,4);R(g,'#a0683a',5,16,6,1)});
-const doorV=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',3,21,10,3);R(g,'#5e3719',4,4,8,4);R(g,'#7a4a26',4,4,8,1);R(g,'#5e3719',4,20,8,4);R(g,'#b07a44',6,8,4,12);R(g,'#c99258',6,8,1,12);R(g,'#8a5a32',9,8,1,12);R(g,'#c8ccd4',9,13,1,2)});
-const doorVOpen=mk(16,24,g=>{R(g,'rgba(0,0,0,.25)',3,21,10,3);R(g,'#5e3719',4,4,8,4);R(g,'#7a4a26',4,4,8,1);R(g,'#5e3719',4,20,8,4);R(g,'#2a1a0e',6,8,4,12);R(g,'#b07a44',10,8,5,3);R(g,'#c99258',10,8,5,1)});
+const DVP=g=>{for(const y0 of[0,13]){R(g,'#b07a44',0,y0,16,4);R(g,'#8a5a32',0,y0+3,16,1)}R(g,'rgba(0,0,0,.25)',0,17,16,3);R(g,'#7a4a26',0,17,16,1);R(g,'#5e3719',0,4,16,1)};
+const doorV=mk(16,20,g=>{R(g,'#3a2210',1,4,14,9);R(g,'#5e3719',4,4,8,9);R(g,'#c99258',5,4,6,9);R(g,'#e0b070',5,4,6,1);R(g,'#8a5a32',7,5,1,8);R(g,'#8a5a32',9,5,1,8);R(g,'#c8ccd4',10,8,1,2);DVP(g)});
+const doorVOpen=mk(16,20,g=>{R(g,'#3a2210',1,4,14,9);R(g,'#2a1a0e',4,4,8,9);R(g,'#b07a44',10,5,5,3);R(g,'#c99258',10,5,5,1);DVP(g)});
 const conn=(x,y)=>CONN.has(objAt(x,y));
 const vert=(x,y)=>(conn(x,y-1)||conn(x,y+1))&&!(conn(x-1,y)||conn(x+1,y));
-function objSpr(o,x,y){if(o==8)return FEN[(conn(x,y-1)?1:0)|(conn(x+1,y)?2:0)|(conn(x,y+1)?4:0)|(conn(x-1,y)?8:0)];
+const WJ=new Set([6,7,11,12]);
+function objSpr(o,x,y){if(o==6||o==7)return WALLV[o-6][(WJ.has(objAt(x,y-1))?1:0)|(WJ.has(objAt(x,y+1))?2:0)];if(o==8)return FEN[(conn(x,y-1)?1:0)|(conn(x+1,y)?2:0)|(conn(x,y+1)?4:0)|(conn(x-1,y)?8:0)];
  if(o>=9&&o<=12&&vert(x,y))return[gateV,gateVOpen,doorV,doorVOpen][o-9];return OBJIMG[o]}
 const OPEN={9:10,10:9,11:12,12:11},PASS={38:1,34:1,10:1,12:1,14:1,15:1,16:1,18:1,19:1,21:1,24:1,25:1}; // gates & doors toggle; open ones can be walked through
 // player: dirs 0 down,1 up,2 left,3 right; frames 0 idle,1,2 walk
@@ -1516,7 +1524,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
- for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||o==36||o==37||o==39||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==34?TG[(nowT*2.2+x*.37+y*.13)%3|0]:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=8&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1||o==34?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
+ for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||o==36||o==37||o==39||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==34?TG[(nowT*2.2+x*.37+y*.13)%3|0]:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=6&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1||o==34?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
  const sh=(x,y,w)=>{ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(rp(x)-w,rp(y)-1,w*2,2)};
  for(const o of drops)if(o.x>cx-16&&o.x<cx+VW+16&&o.y>cy-8&&o.y<cy+VH+20)L.push({y:o.y,i:IT[o.id].c,x:rp(o.x)-8,dy:rp(o.y)-15+Math.round(Math.sin(o.t*4)*1.5),s:4,e:o});
  if(mode=='play'&&!pl.dead&&!(pl.inv>0&&Math.floor(pl.inv*12)%2))L.push({y:pl.y,i:PS[pl.dir][pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0],x:rp(pl.x)-8,dy:rp(pl.y)-14,s:5,e:pl});
