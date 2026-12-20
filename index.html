@@ -697,6 +697,7 @@ const tameCount=()=>dinos.filter(e=>e.tame).length+Object.values(tameS).reduce((
 function feedDino(){const s=activeItem(),[ux,uy]=DV[pl.dir],fx=pl.x+ux*10,fy=pl.y-6+uy*10;let best=null,bd=1e9;for(const d of dinos){if(d.s.diet!='H'||d.s.tribe||d.s.alien)continue;const m=Math.hypot(d.x-fx,(d.y-d.s.h*.35)-fy);if(m<d.s.hw+20&&m<bd){bd=m;best=d}}
  if(!best){toast('Plant-eaters follow you while you hold ferns · face one and press the action button to feed it');return}
  const d=best,use=()=>{if(!creative()){s.n--;if(s.n<=0){const[l,i]=slotRef(act);l[i]=null}changed();renderHotbar()}d.tame=1;if(d.st==1)d.st=0;d.prov=0;burst(d.x,d.y-d.s.h*.6,'#7ad060',5)};
+ if(d.tame&&d.hp<d.s.hp){use();const h=Math.max(2,Math.ceil(d.s.hp*.35));d.hp=Math.min(d.s.hp,d.hp+h);d.bar=2;burst(d.x,d.y-d.s.h*.6,'#ff6aa0',6);toast(d.hp>=d.s.hp?`The ${d.s.n} is fully healed`:`Healed the ${d.s.n} · ${d.hp}/${d.s.hp} health`);return}
  if(d.s.baby){use();d.age=(d.age||0)+60;toast(`The baby ${d.s.n} gobbles it up · ${Math.max(0,Math.ceil((GROW-d.age)/60))} min until grown`);return}
  if(d.bcd>0){toast(`This ${d.s.n} needs to rest before breeding again (${Math.ceil(d.bcd/60)} min)`);return}
  if(d.love>0){toast(`This ${d.s.n} is already looking for a mate`);return}
@@ -738,6 +739,10 @@ function drawMap(){const c=$('mapcv'),dpr=devicePixelRatio||1,W=Math.min(innerWi
   const near=marks.findIndex(m=>Math.hypot(m.x-tx,m.y-ty)*mapZ<12);if(near>=0){marks.splice(near,1);toast('Rubbed out the mark');changed();drawMap();return}
   if(!creative()){const f=findStack(x=>x.id=='coal');if(!f){toast('You need coal to draw on the map');return}const st=f[0][f[1]];st.n--;if(st.n<=0)f[0][f[1]]=null;renderHotbar()}
   marks.push({x:tx,y:ty});changed();drawMap()})})();
+// shelter: walls (6,7) and closed doors (11) in a closed loop around the player hide them from dinosaurs; fences and gates don't count, open doors leave a gap
+let plSafe=false,safeT=0;
+function enclosed(){const sx=pl.x/T|0,sy=pl.y/T|0,B=o=>o==6||o==7||o==11;if(B(objAt(sx,sy)))return false;const seen=new Set([sx*65536+sy]),q=[sx,sy];let h=0;
+ while(h<q.length){const x=q[h++],y=q[h++];if(q.length>1800)return false;for(const[dx,dy]of DV){const nx=x+dx,ny=y+dy,k=nx*65536+ny;if(seen.has(k))continue;seen.add(k);if(B(objAt(nx,ny)))continue;q.push(nx,ny)}}return true}
 function steerTo(d,ex,ey,spd,stop){const ddx=ex-d.x,ddy=ey-d.y,dd=Math.hypot(ddx,ddy)||1;
  if((d.pt=(d.pt||0)-1/60)<=0){d.pt=.35;d.wp=dd>28?bfs(d.x/T|0,d.y/T|0,ex/T|0,ey/T|0):null}
  let gx=ddx,gy=ddy,gd=dd;if(d.wp){gx=d.wp[0]*T+8-d.x;gy=d.wp[1]*T+10-d.y;gd=Math.hypot(gx,gy)||1;if(gd<3)d.pt=0}
@@ -1545,15 +1550,15 @@ function update(dt){
   if(!creative()){pl.hunT=(pl.hunT||0)+dt*(isNight()&&!lvl?1.4:1);pl.thrT=(pl.thrT||0)+dt*(curB==1&&!lvl?1.8:1);if(pl.hunT>90){pl.hunT=0;pl.hun=Math.max(0,pl.hun-1);hearts();if(pl.hun==2)toast("You're getting hungry")}if(pl.thrT>60){pl.thrT=0;pl.thr=Math.max(0,pl.thr-1);hearts();if(pl.thr==2)toast("You're getting thirsty")}
    if((!pl.hun||!pl.thr)&&(pl.nt+=dt)>8){pl.nt=0;pl.hp=Math.max(0,pl.hp-1);pl.lastHurt=0;hearts();burst(pl.x,pl.y-8,pl.thr?'#e0a040':'#4aa0e0',4);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent=pl.thr?'Starved':'Died of thirst';$('msg').style.display='block'}}}
   if(pl.hp<pl.max&&pl.lastHurt>6&&(creative()||pl.hun>=7&&pl.thr>=7)&&(pl.rg+=dt)>3){pl.rg=0;pl.hp=Math.min(pl.max,Math.floor(pl.hp)+1);hearts()}}
- const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2,TAG=Math.max(VW,VH)*.42; // carnivores notice you within half the portrait screen width
+ const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2,TAG=Math.max(VW,VH)*.42;if((safeT-=dt)<=0){safeT=.4;const was=plSafe;plSafe=alive&&enclosed();if(plSafe&&!was)for(const d of dinos)if(d.st==2&&!d.tgt){d.st=0;d.timer=0;d.wp=null}} // carnivores notice you within half the portrait screen width
  for(const d of dinos){if(d===pl.ride){d.cd-=dt;d.hurt-=dt;d.bar-=dt;continue}const s=d.s,blocked=d.bx||d.by;d.bx=d.by=0;d.cd-=dt;d.hurt-=dt;d.bar-=dt;
   const dx=pl.x-d.x,dy=pl.y-d.y,dist=Math.hypot(dx,dy)||1;
   // carnivores hunt other dinosaurs first: herbivores flee, omnivores turn and fight
   if(d.tgt&&(d.tgt.dead||dinos.indexOf(d.tgt)<0||Math.hypot(d.tgt.x-d.x,d.tgt.y-d.y)>AG*1.8)){d.tgt=null;d.wp=null;if(d.st==2&&(creative()||!alive||dist>AG*1.6)){d.st=0;d.timer=0}}
   if(s.diet=='C'&&!s.tribe&&!s.alien&&(d.ts=(d.ts||0)-dt)<=0){d.ts=.4;let best=null,bd=AG;for(const e of dinos){if(e===d||e.dead||e.s.diet=='C'||e.s.tribe||e.s.alien)continue;const m=Math.hypot(e.x-d.x,e.y-d.y);if(m<bd){bd=m;best=e}}
    if(best){if(best!==d.tgt){d.tgt=best;d.st=2;d.pt=0}if(best.s.diet=='H'){if(best.st!=1){best.st=1;best.ft=6}best.from=d}else if(!best.tgt){best.tgt=d;best.st=2;best.pt=0}}}
-  if(creative()){if(d.st&&!d.tgt)d.st=0}else if(alive&&!d.tgt&&(s.diet=='C'||s.diet=='O'&&nightAgg)&&d.st!=2&&dist<(s.tribe?TAG:AG)){d.st=2;if(s.tribe)tribeAlarm(d)}
-  if(d.st==2&&!d.tgt&&(!alive||dist>(s.tribe?TAG:AG)*1.6||s.diet=='O'&&!d.prov&&!nightAgg)){d.st=0;d.timer=0}
+  if(creative()){if(d.st&&!d.tgt)d.st=0}else if(alive&&!plSafe&&!d.tgt&&(s.diet=='C'||s.diet=='O'&&nightAgg)&&d.st!=2&&dist<(s.tribe?TAG:AG)){d.st=2;if(s.tribe)tribeAlarm(d)}
+  if(d.st==2&&!d.tgt&&(!alive||plSafe||dist>(s.tribe?TAG:AG)*1.6||s.diet=='O'&&!d.prov&&!nightAgg)){d.st=0;d.timer=0}
   let steer=0;
   if(s.diet=='H'&&!s.tribe&&!s.alien){
    if(s.baby&&(d.age=(d.age||0)+dt)>=GROW){d.s=s.adult;d.hp=Math.min(d.s.hp,d.hp*2);d.age=0;burst(d.x,d.y-12,'#ffe27a',8)}
@@ -1692,7 +1697,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  drawSleep();
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.__tr=()=>dinos.filter(d=>d.site);window.__SP=SP;window.__dinos=dinos;window.__hurt=hurtDino;window.__site=siteAt;window.game={get camX(){return camX},get dayT(){return dayT},set dayT(v){dayT=v},get sleep(){return sleep},nightF,isNight,get nightAgg(){return nightAgg},get intro(){return intro},get dlg(){return dlg},dlgNext,skipIntro,cnt,get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.__safe=()=>plSafe;window.__tr=()=>dinos.filter(d=>d.site);window.__SP=SP;window.__dinos=dinos;window.__hurt=hurtDino;window.__site=siteAt;window.game={get camX(){return camX},get dayT(){return dayT},set dayT(v){dayT=v},get sleep(){return sleep},nightF,isNight,get nightAgg(){return nightAgg},get intro(){return intro},get dlg(){return dlg},dlgNext,skipIntro,cnt,get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
