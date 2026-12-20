@@ -436,7 +436,7 @@ const SP=[
   poly(g,p.c,[[30,10],[39,9.3],[38,10.8],[34,12.3],[30.5,12.3]]);R(g,p.b,31,12,4,1);R(g,p.d,30,11,2,1);
   R(g,p.a,31,10,4,1);R(g,p.a,35,10,3,1);R(g,p.a,38,9,1,1);R(g,HN,34,10,1,1);R(g,HN,36,10,1,1);R(g,HN,38,9,1,1);
   R(g,p.d,31,4,4,1);R(g,p.d,32,5,1,1);R(g,EY,33,5,1,1);R(g,p.d,38,5,1,1);R(g,p.b,35,4,3,1);
-  line(g,p.d,29,14,31,16,1);line(g,p.d,31,16,33,17,1);R(g,HN,34,17,1,1);R(g,HN,33,18,1,1)}}];
+  poly(g,p.d,[[27.5,15.5],[30,15.5],[31.5,18.5],[30,19]]);poly(g,p.d,[[30.5,17.5],[32,18.5],[33.5,19.5],[33,20],[30.5,19]]);R(g,p.d,33,19,1,1);R(g,HN,34,19,1,1);R(g,HN,33,20,1,1)}}];
 function upx(c,k){if(k<2)return c;const w=c.width,h=c.height,src=new Uint32Array(c.getContext('2d').getImageData(0,0,w,h).data.buffer),W=w*k,id=new ImageData(W,h*k),o=new Uint32Array(id.data.buffer),P=(x,y)=>x<0||y<0||x>=w||y>=h?0:src[y*w+x];
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const A=P(x-1,y-1),B=P(x,y-1),C=P(x+1,y-1),D=P(x-1,y),E=P(x,y),F=P(x+1,y),G=P(x-1,y+1),H=P(x,y+1),I=P(x+1,y+1);let q;
   if(k==2)q=B!=H&&D!=F?[D==B?D:E,B==F?F:E,D==H?D:E,H==F?F:E]:[E,E,E,E];
