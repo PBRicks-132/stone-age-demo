@@ -745,12 +745,15 @@ function dayTick(dt){if(intro>=0||sleep)return;const was=isNight();dayT=(dayT+dt
    for(let j=0;j<12;j++){const a=Math.random()*6.283,r=Math.max(VW,VH)*.62,x=pl.x+Math.cos(a)*r,y=pl.y+Math.sin(a)*r;if(!inb(x/T|0,y/T|0)||hit(x,y,s.hw,s.hh))continue;
     dinos.push({s,x,y,dir:x<pl.x?3:2,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:chunkAt(x/T|0,y/T|0).k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}
  const left=Math.ceil((now?CYC-dayT:DAYL-dayT)),txt=`${now?'☾ Night':'☀ Day'} · ${left/60|0}:${String(left%60).padStart(2,'0')} left`;if(txt!=clockTxt)$('clock').textContent=clockTxt=txt}
-function tryBed(){if(!isNight()&&dayT<DAYL-40){toast('You can only sleep at night');return 1}
+function respawnAt(){pl.x=SX*T+8;pl.y=SY*T+10;const b=pl.bed;if(!b)return;
+ if(objAt(b.x,b.y)!=40){pl.bed=null;setTimeout(()=>{toast('Your bed is gone, so you woke up back at the start.');toastT=4},50);return}
+ for(const[dx,dy]of[[0,1],[0,-1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]]){const x=(b.x+dx)*T+8,y=(b.y+dy)*T+10;if(!hit(x,y,4,4)){pl.x=x;pl.y=y;pl.dir=dy<0?1:0;return}}pl.x=b.x*T+8;pl.y=(b.y+1)*T+10}
+function tryBed(tx,ty){if(!isNight()&&dayT<DAYL-40){toast('You can only sleep at night');return 1}
  if(dinos.some(d=>d.st==2&&Math.hypot(d.x-pl.x,d.y-pl.y)<220)){toast("You can't sleep with enemies nearby");return 1}
- sleep={t:0};pl.mv=false;return 1}
+ const set=!lvl&&!(pl.bed&&pl.bed.x==tx&&pl.bed.y==ty);if(!lvl)pl.bed={x:tx,y:ty};sleep={t:0,set,cave:!!lvl};pl.mv=false;return 1}
 function sleepTick(dt){if(!sleep)return;sleep.t+=dt;pl.inv=Math.max(pl.inv,.5);
  if(sleep.t>=1.3&&!sleep.done){sleep.done=1;dayT=20;if(!creative()){pl.hun=Math.max(0,pl.hun-1);pl.thr=Math.max(0,pl.thr-1);pl.hp=Math.min(pl.max,pl.hp+3)}pl.hunT=pl.thrT=0;hearts();for(const d of dinos)if(d.s.diet=='O'&&!d.prov)d.st=0}
- if(sleep.t>=2.8){sleep=null;toast('You wake up rested. Good morning.');toastT=3}}
+ if(sleep.t>=2.8){toast(sleep.set?'You wake up rested. Respawn point set.':sleep.cave?'You wake up rested. (Only beds on the surface set your respawn point.)':'You wake up rested. Good morning.');toastT=3;sleep=null}}
 function drawSleep(){if(!sleep)return;const t=sleep.t,a=t<1.2?t/1.2:t<1.7?1:Math.max(0,1-(t-1.7)/1.1);ctx.setTransform(S,0,0,S,0,0);ctx.fillStyle=`rgba(0,0,0,${a})`;ctx.fillRect(0,0,VW,VH);
  if(a>.7){ctx.font='bold 14px ui-monospace,Menlo,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#c8c8e0';ctx.fillText('Zzz…',VW/2,VH/2);ctx.textAlign='left'}}
 
@@ -947,7 +950,7 @@ function progInd(){const vx0=camX-16,vy0=camY-16,vx1=camX+VW+16,vy1=camY+VH+16,p
   if(f.clean)bub(px-(f.raw?7:0),py,IT.canteen_water.c,f.clean,'rgba(60,140,220,.95)');
   if(f.raw)ring(px+(f.clean?7:0),py,f.t/30,'#5ab8ff',f.raw,null)}
  ctx.textAlign='left'}
-function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];if(o==20&&cave&&cave.intro)return introUse(tx,ty);if(o==40)return tryBed();
+function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];if(o==20&&cave&&cave.intro)return introUse(tx,ty);if(o==40)return tryBed(tx,ty);
  if(o>=30&&o<=33&&it&&(it.food||it.drink))return 0; // eating/drinking beats using the fire or filter
  if(o>=30&&o<=32){const c=cook[k],cap=o==32?6:4;let got=0;
   if(c&&c.done.length){for(const id of c.done){const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1);got++}c.done=[];burst(tx*T+8,ty*T+4,'#ffd080',6)}
@@ -1151,7 +1154,7 @@ function bfs(sx,sy,tx,ty){const Rr=20,W=2*Rr+1,ox=tx-Rr,oy=ty-Rr;if(Math.abs(sx-
 const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
-function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr};
+function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr,bed:pl.bed}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr,bed:pl.bed};
  try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
@@ -1159,7 +1162,7 @@ function startGame(slot,d,gmode){if(invOpen)closeInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
- Object.assign(pl,{hun:8,thr:8,hunT:0,thrT:0,nt:0,x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
+ Object.assign(pl,{bed:null,hun:8,thr:8,hunT:0,thrT:0,nt:0,x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
  drops.length=0;if(d&&d.drops)drops.push(...d.drops.map(o=>({...o,t:1})));
  resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();modeLabel();$('msg').style.display='none';
  document.body.classList.add('playing');$('ui').style.display='none';intro=-1;if(!d&&gmode=='survival'&&!window.__noIntro)goIntro(0);else if(d&&d.intro>=0&&sv.mode=='survival')goIntro(d.intro);renderHotbar();saveGame()}
@@ -1380,7 +1383,7 @@ function update(dt){
  const play=mode=='play';
  if(play){sv.time+=dt;if((saveT+=dt)>15){saveT=0;saveGame()}}
  pl.acd-=dt;pl.atk-=dt;pl.inv-=dt;pl.lastHurt+=dt;if(pl.shake)pl.shake.t-=dt;
- if(play&&pl.dead){if(build.on)setBuild(false);fish=null;if(!pl.dropped){pl.dropped=1;dropAll()}pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.hun=pl.thr=8;pl.dropped=0;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
+ if(play&&pl.dead){if(build.on)setBuild(false);fish=null;if(!pl.dropped){pl.dropped=1;dropAll()}pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);respawnAt();pl.hp=pl.max;pl.hun=pl.thr=8;pl.dropped=0;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
  else if(play){
   let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;if(dlg||sleep)ix=iy=0;
   let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
