@@ -542,13 +542,13 @@ const CFISH=[['blindfish','Blind Cavefish',2,45,'#e8d0d0',5,2,'Blind cavefish lo
   {food:heal,hun:Math.min(8,heal+1),grp:'Food',info:`Fish cooked over a fire. Eat it to fill ${Math.min(8,heal+1)} hunger and heal ${heal/2} heart${heal>2?'s':''}.`})});
 item('meat','Raw Meat',16,g=>{ell(g,'#8a2020',8,9,6,4);ell(g,'#c83a3a',7,8,5,3);R(g,'#f0a0a0',4,7,4,1);line(g,'#f0e8d8',11,11,14,14,2);R(g,'#fff',14,13,2,2)},{raw:'cooked_meat',grp:'Food',info:'Every dinosaur drops meat; bigger ones drop more. Cook it at a campfire or stone fireplace first.'});
 item('cooked_meat','Cooked Meat',16,g=>{ell(g,'#4a2410',8,9,6,4);ell(g,'#8a4a20',7,8,5,3);R(g,'#c07a3a',4,7,4,1);for(let x=4;x<12;x+=3)R(g,'#3a1a08',x,6,1,5);line(g,'#f0e8d8',11,11,14,14,2);R(g,'#fff',14,13,2,2)},{food:4,hun:5,grp:'Food',info:'Meat cooked over a fire. Eat it to fill 5 hunger and heal 2 hearts.'});
-item('bucket','Bucket',1,g=>{R(g,'#5a3519',3,4,10,10);R(g,'#8a5a32',4,4,8,10);for(let x=5;x<12;x+=2)R(g,'#7a4a26',x,5,1,8);R(g,'#3a3a44',3,6,10,1);R(g,'#3a3a44',3,11,10,1);R(g,'#2a1a0c',4,4,8,1);line(g,'#6e6e78',3,4,8,1,1);line(g,'#6e6e78',8,1,12,4,1)},{grp:'Gear',info:'Face water and press the action button to fill it. Pour it into a water filter.'});
-item('water_bucket','Bucket of Water',1,g=>{g.drawImage(IT.bucket.c,0,0);R(g,'#3a8ad0',4,4,8,1);R(g,'#9ad8ff',5,4,2,1)},{grp:'Gear',info:'Dirty water. Pour it into a water filter (face the filter and press the action button), then fill a canteen from the filter.'});
+item('bucket','Bucket',1,g=>{R(g,'#5a3519',3,4,10,10);R(g,'#8a5a32',4,4,8,10);for(let x=5;x<12;x+=2)R(g,'#7a4a26',x,5,1,8);R(g,'#3a3a44',3,6,10,1);R(g,'#3a3a44',3,11,10,1);R(g,'#2a1a0c',4,4,8,1);line(g,'#6e6e78',3,4,8,1,1);line(g,'#6e6e78',8,1,12,4,1)},{grp:'Gear',info:'Face water and press the action button to fill it. Holds 3 canteens of water. Pour it into a water filter.'});
+item('water_bucket','Bucket of Water',1,g=>{g.drawImage(IT.bucket.c,0,0);R(g,'#3a8ad0',4,4,8,1);R(g,'#9ad8ff',5,4,2,1)},{grp:'Gear',info:'Dirty water, enough for 3 canteens. Pour it into a water filter (face the filter and press the action button). If the filter is nearly full, the rest stays in the bucket.'});
 item('canteen','Canteen',1,g=>{line(g,'#5e3719',3,2,6,5,1);line(g,'#5e3719',13,2,10,5,1);ell(g,'#6a3a1a',8,10,5,5);ell(g,'#9a5e30',8,10,4,4);R(g,'#b87a48',6,8,2,1);R(g,'#6e6e78',7,3,3,3);R(g,'#9a9aa4',7,3,3,1)},{grp:'Gear',info:'Fill it at a water filter that has finished filtering. Drinking from a full canteen is the only safe way to quench thirst.'});
 item('canteen_water','Canteen (Clean Water)',1,g=>{g.drawImage(IT.canteen.c,0,0);ell(g,'#3a8ad0',8,10,2,2);R(g,'#9ad8ff',7,9,1,1);R(g,'#4aa0e0',7,3,3,1)},{drink:4,grp:'Food',info:'Clean filtered water. Drink it to fill 4 thirst; the canteen stays empty afterwards so you can refill it.'});
 item('campfire','Campfire',16,g=>g.drawImage(CF[0],0,0),{place:30,grp:'Gear',info:'Place it and face it with raw meat or fish to cook: up to 4 at once, 30s each. It burns out after about 5 minutes; face the ashes with wood to relight it.'});
 item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],3,0,9,16),{place:32,grp:'Gear',info:'A stone hearth with an iron door and chimney, fed with coal. Cook up to 6 raw meat or fish at once, 30s each. Never burns out.'});
-item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Pour in up to 4 buckets of water. Each bucket takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
+item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Holds 3 canteens of water (one full bucket). Each canteen\'s worth takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
 item('table','Crafting Table',64,g=>g.drawImage(tableSpr,0,0),{place:5,grp:'Gear',info:'Place it on the ground, then face it and press the action button (or tap it) to use the 3×3 grid.'});
 const WT={club:{n:'Club',dmg:2,reach:11,cd:.55,f:'Clubs are among the oldest weapons; a simple heavy branch needs almost no shaping.'},
  sword:{n:'Sword',dmg:3,reach:12,cd:.35,f:'Swords only appeared in the Bronze Age, around 3300 BC, because long blades need metal.'},
@@ -890,16 +890,16 @@ const LISTS=()=>[inv.w,inv.h,inv.m,inv.b];
 const armorPts=()=>inv?inv.a.reduce((n,s)=>n+(s&&IT[s.id].pts||0),0):0;
 function slotRef(k){const i=+k.slice(1);return[{w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells,k:craft&&craft.chest&&chests[craft.chest]}[k[0]],i]}
 function roomFor(id){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];for(const l of L)for(const s of l)if(!s||(s.id==id&&s.n<it.st))return 1;return 0}
-function addItem(id,n){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
+function addItem(id,n,x){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
  for(const l of L)for(const s of l)if(n&&s&&s.id==id&&s.n<it.st){const k=Math.min(n,it.st-s.n);s.n+=k;n-=k}
- for(const l of L)for(let i=0;i<l.length&&n;i++)if(!l[i]){const k=Math.min(n,it.st);l[i]={id,n:k};n-=k}
+ for(const l of L)for(let i=0;i<l.length&&n;i++)if(!l[i]){const k=Math.min(n,it.st);l[i]={id,n:k};if(x){if(x.d!=null)l[i].d=x.d;if(x.w!=null)l[i].w=x.w}n-=k}
  changed();return n}
 function findStack(pred){let best=null;for(const l of LISTS())l.forEach((s,i)=>{if(s&&pred(s)&&(!best||IT[s.id].tier>IT[best[0][best[1]].id].tier))best=[l,i]});return best}
 function take1(ref){if(creative())return;const s=ref[0][ref[1]];if(--s.n<=0)ref[0][ref[1]]=null;changed()}
 const ammoPred=w=>s=>WT[w.wp].ammo=='spear'?IT[s.id].wp=='spear':s.id==WT[w.wp].ammo;
 function ammoCount(w){let n=0;for(const l of LISTS())for(const s of l)if(s&&ammoPred(w)(s))n+=s.n;return n}
 const activeItem=()=>{if(!act)return null;const[l,i]=slotRef(act);return l[i]};
-function slotHTML(s,key,cls=''){let x='';if(s){const it=IT[s.id],f=it.dur&&s.d!=null&&s.d<it.dur?s.d/it.dur:-1;x=`<img src="${it.url}">${s.n>1?`<b>${s.n}</b>`:''}${it.wp&&WT[it.wp].ammo?`<i>${creative()?'∞':ammoCount(it)}</i>`:''}${f>=0?`<u class="dur"><u style="width:${Math.max(4,f*100)}%;background:hsl(${Math.round(f*120)},80%,50%)"></u></u>`:''}`}
+function slotHTML(s,key,cls=''){let x='';if(s){const it=IT[s.id],f=it.dur&&s.d!=null&&s.d<it.dur?s.d/it.dur:-1,wb=s.id=='water_bucket'&&s.w!=null&&s.w<3?s.w/3:-1;x=`<img src="${it.url}">${s.n>1?`<b>${s.n}</b>`:''}${it.wp&&WT[it.wp].ammo?`<i>${creative()?'∞':ammoCount(it)}</i>`:''}${f>=0?`<u class="dur"><u style="width:${Math.max(4,f*100)}%;background:hsl(${Math.round(f*120)},80%,50%)"></u></u>`:''}${wb>=0?`<u class="dur"><u style="width:${wb*100}%;background:#4aa0e0"></u></u>`:''}`}
  return`<div class="slot ${cls}${key==act&&!invOpen?' act':''}" data-act="${invOpen?'slot':'hb'}" data-s="${key}"${PH[key]?` data-ph="${PH[key]}"`:''}>${x}</div>`}
 const PH={a0:'Head',a1:'Chest',a2:'Legs',a3:'Feet',a4:'Bag'};
 function renderHotbar(){if(!inv)return;$('hbw').innerHTML=inv.w.map((s,i)=>slotHTML(s,'w'+i,'ws')).join('');
@@ -965,9 +965,9 @@ function setBuild(on){if(on&&cave&&cave.intro){toast("Not in the Elder's cave");
 const curTile=()=>[Math.floor(build.cx/T),Math.floor(build.cy/T)];
 function dropChest(tx,ty){const k=tx+','+ty,c=chests[k];if(c)c.forEach(s=>{if(s)dropItem(tx*T+8,ty*T+12,s.id,s.n)});delete chests[k]}
 function dropAll(){if(creative()||!inv)return;if(invOpen)closeInv();const inCave=!!lvl,x=inCave?caveRet.x:pl.x,y=inCave?caveRet.y:pl.y,L=[inv.w,inv.h,inv.m,inv.a,inv.b];let n=0;
- for(const l of L)if(l)for(let i=0;i<l.length;i++){const s=l[i];if(!s)continue;const o={x:x+(Math.random()*10-5),y:y+(Math.random()*8-4),id:s.id,n:s.n,t:0,d:s.d,life:LIFE_PL};(inCave?wdrops:drops).push(o);l[i]=null;n++}
+ for(const l of L)if(l)for(let i=0;i<l.length;i++){const s=l[i];if(!s)continue;const o={x:x+(Math.random()*10-5),y:y+(Math.random()*8-4),id:s.id,n:s.n,t:0,d:s.d,w:s.w,life:LIFE_PL};(inCave?wdrops:drops).push(o);l[i]=null;n++}
  if(held){(inCave?wdrops:drops).push({x,y,id:held.id,n:held.n,t:0,life:LIFE_PL});held=null}if(n)toast(inCave?'Your things were left at the cave entrance':'Your things were left where you fell');changed()}
-function swapActive(id){const ref=slotRef(act),s=ref[0][ref[1]];if(s.n<=1){s.id=id;delete s.d;changed()}else{s.n--;changed();const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1)}}
+function swapActive(id){const ref=slotRef(act),s=ref[0][ref[1]];if(s.n<=1){s.id=id;delete s.d;delete s.w;changed()}else{s.n--;changed();const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1)}}
 function progInd(){const vx0=camX-16,vy0=camY-16,vx1=camX+VW+16,vy1=camY+VH+16,pulse=Math.sin(nowT*6)*.5+.5;
  const ring=(cx,cy,f,col,n,ico)=>{ctx.fillStyle='rgba(20,14,10,.78)';ctx.beginPath();ctx.arc(cx,cy,5.5,0,6.283);ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx,cy,4,0,6.283);ctx.stroke();
@@ -994,10 +994,11 @@ function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[
   const cc=cook[k],st=cc&&cc.q.length?` · ${cc.q.length} cooking, next in ${Math.ceil(30-Math.max(...cc.q.map(e=>e.t)))}s`:'';
   if(got){toast(`Took ${got} cooked food${st}`);return 1}
   toast(o==31?`Burnt out · face it with wood to relight${st}`:o==30?`Hold raw meat or fish to cook it (4 max) · burns ${Math.ceil((fires[k]||{left:0}).left/60)} more min${st}`:`Hold raw meat or fish to cook it (6 max)${st}`);return 1}
- if(o==33){const f=filt[k]||(filt[k]={raw:0,clean:0,t:0});
-  if(s&&s.id=='water_bucket'){if(f.raw+f.clean>=4){toast('The filter is full');return 1}f.raw++;swapActive('bucket');burst(tx*T+8,ty*T+4,'#4aa0e0',6);toast('Poured in · filtering…');return 1}
+ if(o==33){const f=filt[k]||(filt[k]={raw:0,clean:0,t:0}),FCAP=3;
+  if(s&&s.id=='water_bucket'){const room=FCAP-f.raw-f.clean;if(room<=0){toast('The filter is full');return 1}const w=s.w??3,a=Math.min(room,w);f.raw+=a;burst(tx*T+8,ty*T+4,'#4aa0e0',6);
+   if(a>=w){swapActive('bucket');toast('Poured in · filtering…')}else{s.w=w-a;changed();toast(`Poured in ${a} · ${s.w} left in the bucket`)}return 1}
   if(s&&s.id=='canteen'){if(f.clean>0){f.clean--;swapActive('canteen_water');burst(tx*T+8,ty*T+10,'#9ad8ff',5);toast('Filled the canteen with clean water');return 1}toast(f.raw?`Still filtering… ${Math.ceil(30-f.t)}s`:'The filter is empty · pour in a bucket of water');return 1}
-  toast(`Filter · ${f.clean} clean, ${f.raw} filtering · use a bucket of water or a canteen`);return 1}
+  toast(`Filter · ${f.clean}/3 clean, ${f.raw} filtering · use a bucket of water or a canteen`);return 1}
  if(o==5){openInv(3,[tx,ty]);return 1}
  if(o==13){openInv(2,null,tx+','+ty);return 1}
  if(o==26){lootPyr(tx,ty);return 1}
@@ -1187,7 +1188,7 @@ const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr,bed:pl.bed}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr,bed:pl.bed};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n,d,life})=>({x,y,id,n,d,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
  SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
@@ -1469,7 +1470,7 @@ function update(dt){
   if(end){projs.splice(i,1);if(p.kind=='atlatl'&&!creative())dropItem(p.x-p.vx*dt,p.y+6,p.id,1);else burst(p.x,p.y,'#bbb',3)}}
  for(const A of[drops,wdrops])for(let i=A.length-1;i>=0;i--){const o=A[i];o.life=(o.life??LIFE_PL)-dt;if(o.life<=0)A.splice(i,1)}
  if(alive)for(let i=drops.length-1;i>=0;i--){const o=drops[i];o.t+=dt;
-  if(o.t>.4&&(o.x/T|0)==(pl.x/T|0)&&(o.y/T|0)==(pl.y/T|0)&&roomFor(o.id)){const left=addItem(o.id,o.n);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
+  if(o.t>.4&&(o.x/T|0)==(pl.x/T|0)&&(o.y/T|0)==(pl.y/T|0)&&roomFor(o.id)){const left=addItem(o.id,o.n,o);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;if(p.t<=0)parts.splice(i,1)}}
 const dark=document.createElement('canvas'),dg=dark.getContext('2d');
 function drawDark(cx,cy,al){if(dark.width!=cv.width||dark.height!=cv.height){dark.width=cv.width;dark.height=cv.height}
