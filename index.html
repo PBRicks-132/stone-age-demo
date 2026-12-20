@@ -118,7 +118,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 #palette{display:none;grid-template-columns:repeat(9,var(--is));max-height:calc(var(--is)*3.4);overflow-y:auto}
 #held{position:fixed;pointer-events:none;width:var(--is);height:var(--is);margin:calc(var(--is)*-.5) 0 0 calc(var(--is)*-.5);display:flex;align-items:center;justify-content:center}
 #held img{width:80%}#held b{position:absolute;right:0;bottom:0;font:bold 11px PixelFont,monospace;color:#fff;text-shadow:1px 1px 0 #000}
-#recipes{display:none;max-height:60vh}
+#recipes{display:none;max-height:60vh}#invp.recon>*:not(.hdr):not(#recipes){display:none!important}#invp.recon #recipes{height:min(72vh,640px);max-height:none;flex:none}
 #recq{width:100%;font:14px PixelFont,ui-monospace,Menlo,monospace;padding:8px 10px;margin-bottom:8px;border-radius:6px;border:2px solid #a8743e;background:#1c140c;color:#f4e4c8;-webkit-user-select:text;user-select:text}
 .recrow{opacity:.55}.recrow.can{opacity:1;outline:2px solid #6ee06e;outline-offset:-2px}.recrow small{display:block;font-size:10px;opacity:.8;margin-top:2px}
 .modes{display:flex;gap:10px;flex-wrap:wrap}
@@ -139,13 +139,13 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <div id="toast"></div>
 <div id="mapov"><div id="mapp" class="panel"><div class="hdr"><h2>Stone Map</h2><button data-act="mapzo">−</button><button data-act="mapzi">+</button><button data-act="mapctr">⌖</button><button data-act="mapx">✕</button></div><canvas id="mapcv"></canvas><div id="mapinfo"></div></div></div>
 <div id="inv"><div id="invp" class="panel scroll">
- <div class="hdr"><h2 id="invTitle">Inventory</h2><button data-act="recipes">Recipes</button><button data-act="quit">Save &amp; Quit</button><button data-act="close">✕</button></div>
+ <div class="hdr"><h2 id="invTitle">Inventory</h2><button data-act="recipes" id="recbtn">Recipes</button><button data-act="quit">Save &amp; Quit</button><button data-act="close">✕</button></div>
  <div id="chestwrap"><div class="sect" style="font-size:12px;text-align:center">Chest</div><div id="kgrid" class="grid"></div></div>
  <div class="craftrow" id="craftrow"><div id="cgrid" class="grid"></div><div class="arrow">➜</div><div id="cout"></div></div>
  <div id="palette" class="grid scroll"></div>
  <div id="tablebtn" style="text-align:center"><button data-act="pickup">Pick up crafting table</button></div>
  <div id="recipes" class="scroll"></div>
- <div class="hbrow"><div id="agrid" class="grid"></div><div id="bpslot" class="grid"></div><div id="armpts" style="align-self:center;font-size:12px"></div></div>
+ <div class="hbrow"><div id="agrid" class="grid"></div><div id="bpslot" class="grid"></div><div id="qslot" class="grid"></div><div id="armpts" style="align-self:center;font-size:12px"></div></div>
  <div id="mgrid" class="grid"></div>
  <div id="bpwrap"><div class="sect" style="font-size:12px;text-align:center">Backpack</div><div id="bgrid" class="grid"></div></div>
  <div class="hbrow"><div id="iw" class="grid"></div><div id="ih" class="grid"></div><div class="grid"><div class="slot trash" data-act="trash" id="trash"></div></div></div>
@@ -966,7 +966,7 @@ const move=(e,dx,dy,hw,hh)=>{if(!hit(e.x+dx,e.y,hw,hh))e.x+=dx;else e.bx=1;if(!h
 // ---------- game state ----------
 let build={on:false,item:null,cx:0,cy:0},fish=null,mg=null,mgHold=false;
 let chests={},mode='menu',sv=null,inv=null,act='w0',held=null,invOpen=false,craft=null,saveT=0,menuT=0,camX=0,camY=0;
-const newInv=()=>({w:[null,null],h:[null,null,null,null],m:Array(10).fill(null),a:Array(5).fill(null),b:Array(15).fill(null)}); // a: helmet,chest,legs,boots,backpack; b: backpack contents
+const newInv=()=>({w:[null,null],h:[null,null,null,null],m:Array(10).fill(null),a:Array(5).fill(null),b:Array(15).fill(null),q:[null]}); // a: helmet,chest,legs,boots,backpack; b: backpack contents; q: ammo slot
 const pl={hun:8,thr:8,nt:0,x:SX*T+8,y:SY*T+10,dir:0,fx:0,fy:1,t:0,mv:false,hp:10,max:10,inv:0,atk:0,acd:0,kx:0,ky:0,dead:0,lastHurt:99,rg:0};
 const parts=[],drops=[],projs=[],objHp=new Map(),DV=[[0,1],[0,-1],[-1,0],[1,0]];
 const creative=()=>sv&&sv.mode=='creative';
@@ -984,11 +984,11 @@ let toastT=0;function toast(s){const e=$('toast');e.textContent=s;e.style.opacit
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,v=20+Math.random()*40;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-20,t:.5+Math.random()*.3,c:i%3?c:'#eee'})}}
 // ---------- inventory ----------
 const worn=()=>!!(inv&&inv.a[4]);
-const LISTS=()=>[inv.w,inv.h,inv.m,inv.b];
+const LISTS=()=>[inv.q||[],inv.w,inv.h,inv.m,inv.b];const isAmmo=id=>id=='arrow'||id=='rock'||IT[id].wp=='spear';
 const armorPts=()=>inv?inv.a.reduce((n,s)=>n+(s&&IT[s.id].pts||0),0):0;
-function slotRef(k){const i=+k.slice(1);return[{w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells,k:craft&&craft.chest&&chests[craft.chest]}[k[0]],i]}
-function roomFor(id){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];for(const l of L)for(const s of l)if(!s||(s.id==id&&s.n<it.st))return 1;return 0}
-function addItem(id,n,x){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
+function slotRef(k){const i=+k.slice(1);return[{q:inv.q,w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells,k:craft&&craft.chest&&chests[craft.chest]}[k[0]],i]}
+function roomFor(id){const it=IT[id],L=[...(inv.q&&inv.q[0]&&inv.q[0].id==id?[inv.q]:[]),...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];for(const l of L)for(const s of l)if(!s||(s.id==id&&s.n<it.st))return 1;return 0}
+function addItem(id,n,x){const it=IT[id],L=[...(inv.q&&inv.q[0]&&inv.q[0].id==id?[inv.q]:[]),...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
  for(const l of L)for(const s of l)if(n&&s&&s.id==id&&s.n<it.st){const k=Math.min(n,it.st-s.n);s.n+=k;n-=k}
  for(const l of L)for(let i=0;i<l.length&&n;i++)if(!l[i]){const k=Math.min(n,it.st);l[i]={id,n:k};if(x){if(x.d!=null)l[i].d=x.d;if(x.w!=null)l[i].w=x.w}n-=k}
  changed();return n}
@@ -999,7 +999,7 @@ function ammoCount(w){let n=0;for(const l of LISTS())for(const s of l)if(s&&ammo
 const activeItem=()=>{if(!act)return null;const[l,i]=slotRef(act);return l[i]};
 function slotHTML(s,key,cls=''){let x='';if(s){const it=IT[s.id],f=it.dur&&s.d!=null&&s.d<it.dur?s.d/it.dur:-1,wb=s.id=='water_bucket'&&s.w!=null&&s.w<3?s.w/3:-1;x=`<img src="${it.url}">${s.n>1?`<b>${s.n}</b>`:''}${it.wp&&WT[it.wp].ammo?`<i>${creative()?'∞':ammoCount(it)}</i>`:''}${f>=0?`<u class="dur"><u style="width:${Math.max(4,f*100)}%;background:hsl(${Math.round(f*120)},80%,50%)"></u></u>`:''}${wb>=0?`<u class="dur"><u style="width:${wb*100}%;background:#4aa0e0"></u></u>`:''}`}
  return`<div class="slot ${cls}${key==act&&!invOpen?' act':''}" data-act="${invOpen?'slot':'hb'}" data-s="${key}"${PH[key]?` data-ph="${PH[key]}"`:''}>${x}</div>`}
-const PH={a0:'Head',a1:'Chest',a2:'Legs',a3:'Feet',a4:'Bag'};
+const PH={a0:'Head',a1:'Chest',a2:'Legs',a3:'Feet',a4:'Bag',q0:'Ammo'};
 function renderHotbar(){if(!inv)return;$('hbw').innerHTML=inv.w.map((s,i)=>slotHTML(s,'w'+i,'ws')).join('');
  $('hbh').innerHTML=inv.h.map((s,i)=>slotHTML(s,'h'+i)).join('')+'<div class="dots" data-act="inv">⋯</div>';
  const a=activeItem();atkEl.style.backgroundImage=`url(${build.on?(build.item?IT[build.item].url:hammer):a?IT[a.id].url:fist})`;
@@ -1015,10 +1015,10 @@ function renderInv(){const g=(id,cols,html)=>{const e=$(id);e.style.gridTemplate
  if(pal)$('palette').innerHTML=ITL.map(id=>`<div class="slot" data-act="pal" data-id="${id}"><img src="${IT[id].url}"></div>`).join('');
  else{g('cgrid',craft.size,craft.cells.map((s,i)=>slotHTML(s,'c'+i)).join(''));const r=craft.res;
   $('cout').innerHTML=`<div class="slot${r?' gold':''}" data-act="out">${r?`<img src="${IT[r.out].url}">${r.n>1?`<b>${r.n}</b>`:''}`:''}</div>`}
- g('agrid',4,inv.a.slice(0,4).map((s,i)=>slotHTML(s,'a'+i)).join(''));g('bpslot',1,slotHTML(inv.a[4],'a4'));$('armpts').textContent='Armor '+armorPts();
+ g('agrid',4,inv.a.slice(0,4).map((s,i)=>slotHTML(s,'a'+i)).join(''));g('bpslot',1,slotHTML(inv.a[4],'a4'));g('qslot',1,slotHTML(inv.q[0],'q0'));$('armpts').textContent='Armor '+armorPts();
  g('mgrid',5,inv.m.map((s,i)=>slotHTML(s,'m'+i)).join(''));$('bpwrap').style.display=worn()?'block':'none';if(worn())g('bgrid',5,inv.b.map((s,i)=>slotHTML(s,'b'+i)).join(''));g('iw',2,inv.w.map((s,i)=>slotHTML(s,'w'+i,'ws')).join(''));g('ih',4,inv.h.map((s,i)=>slotHTML(s,'h'+i)).join(''));
  $('held').innerHTML=held?`<img src="${IT[held.id].url}">${held.n>1?`<b>${held.n}</b>`:''}`:''}
-function openInv(size,tile,chest){if(invOpen)return;invOpen=true;if(chest&&!chests[chest])chests[chest]=Array(15).fill(null);craft={size,cells:Array(size*size).fill(null),res:null,tile,chest};$('inv').style.display='flex';$('recipes').style.display='none';renderInv()}
+function openInv(size,tile,chest){if(invOpen)return;invOpen=true;if(chest&&!chests[chest])chests[chest]=Array(15).fill(null);craft={size,cells:Array(size*size).fill(null),res:null,tile,chest};$('inv').style.display='flex';recOff();renderInv()}
 function closeInv(){if(!invOpen)return;const back=s=>{if(s){const left=addItem(s.id,s.n);if(left)dropItem(pl.x,pl.y+10,s.id,left)}};
  craft.cells.forEach(back);back(held);held=null;invOpen=false;craft=null;$('inv').style.display='none';$('tip').style.display='none';changed()}
 let bpWarn=0;
@@ -1027,7 +1027,8 @@ function clickSlot(key,one){const[L,i]=slotRef(key),s=L[i],isC=key[0]=='c';
  if(key!='a4')bpWarn=0;
  if(held){const it=IT[held.id];
   if(key[0]=='a'&&(i==4?held.id!='backpack':it.arm!=Object.keys(ARM)[i])){toast(i==4?'Only a backpack goes there':`That slot is for ${['helmets','chestplates','leggings','boots'][i]}`);return}
-  if(key[0]=='b'&&held.id=='backpack'){toast("A backpack can't go inside a backpack");return}}
+  if(key[0]=='b'&&held.id=='backpack'){toast("A backpack can't go inside a backpack");return}
+  if(key[0]=='q'&&!isAmmo(held.id)){toast('The ammo slot holds spears, arrows and small rocks');return}}
  // taking off a backpack that still holds items drops them on the ground (asks first)
  if(key=='a4'&&s&&!(held&&held.id=='backpack')&&inv.b.some(x=>x)){
   if(!bpWarn){bpWarn=1;toast('Backpack has items — tap again to take it off and drop them');return}
@@ -1062,7 +1063,7 @@ function setBuild(on){if(on&&cave&&cave.intro){toast("Not in the Elder's cave");
  renderHotbar()}
 const curTile=()=>[Math.floor(build.cx/T),Math.floor(build.cy/T)];
 function dropChest(tx,ty){const k=tx+','+ty,c=chests[k];if(c)c.forEach(s=>{if(s)dropItem(tx*T+8,ty*T+12,s.id,s.n)});delete chests[k]}
-function dropAll(){if(creative()||!inv)return;if(invOpen)closeInv();const inCave=!!lvl,x=inCave?caveRet.x:pl.x,y=inCave?caveRet.y:pl.y,L=[inv.w,inv.h,inv.m,inv.a,inv.b];let n=0;
+function dropAll(){if(creative()||!inv)return;if(invOpen)closeInv();const inCave=!!lvl,x=inCave?caveRet.x:pl.x,y=inCave?caveRet.y:pl.y,L=[inv.w,inv.h,inv.m,inv.a,inv.b,inv.q];let n=0;
  for(const l of L)if(l)for(let i=0;i<l.length;i++){const s=l[i];if(!s)continue;const o={x:x+(Math.random()*10-5),y:y+(Math.random()*8-4),id:s.id,n:s.n,t:0,d:s.d,w:s.w,life:LIFE_PL};(inCave?wdrops:drops).push(o);l[i]=null;n++}
  if(held){(inCave?wdrops:drops).push({x,y,id:held.id,n:held.n,t:0,life:LIFE_PL});held=null}if(n)toast(inCave?'Your things were left at the cave entrance':'Your things were left where you fell');changed()}
 function swapActive(id){const ref=slotRef(act),s=ref[0][ref[1]];if(s.n<=1){s.id=id;delete s.d;delete s.w;changed()}else{s.n--;changed();const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1)}}
@@ -1269,7 +1270,7 @@ function melee(w){const st=w?WT[w.wp]:HAND,dmg=w?st.dmg+w.tier:1,[ux,uy]=DV[pl.d
   if(w)wearAct();const key=tx+','+ty,hp=(objHp.has(key)?objHp.get(key):O.hp)-p;burst(tx*T+8,ty*T+8,O.c,5);pl.shake={key,t:.12};
   if(hp<=0){objHp.delete(key);setObj(tx,ty,0);O.drop.forEach(([id,n])=>dropItem(tx*T+8,ty*T+12,id,n,1));if(O.rnd)O.rnd.forEach(([id,n,q])=>{if(Math.random()<q)dropItem(tx*T+8,ty*T+12,id,n,1)})}else objHp.set(key,hp);return}}
 function aimDir(range){let fx=pl.fx,fy=pl.fy,best=null,bd=range;for(const d of dinos){const dx=d.x-pl.x,dy=(d.y-d.s.h*.35)-(pl.y-6),m=Math.hypot(dx,dy)||1;if(m<bd&&(dx*fx+dy*fy)/m>.5){bd=m;best=[dx/m,dy/m]}}return best||[fx,fy]}
-function fire(w){const st=WT[w.wp],ref=creative()?null:findStack(ammoPred(w));
+function fire(w){const st=WT[w.wp],q=inv.q&&inv.q[0],ref=creative()?null:q&&ammoPred(w)(q)?[inv.q,0]:findStack(ammoPred(w));
  if(!creative()&&!ref){toast(`No ${w.wp=='atlatl'?'spears':w.wp=='bow'?'arrows':'small rocks'} to fire`);return}
  const ammo=ref?ref[0][ref[1]].id:(w.wp=='atlatl'?'wood_spear':st.ammo);
  const dmg=w.wp=='atlatl'?WT.spear.dmg+IT[ammo].tier+2+w.tier:w.wp=='bow'?2+w.tier:2;
@@ -1295,7 +1296,7 @@ function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveR
 function resetWorld(){safeDirty=1;plSafe=false;if(pl.ride)pl.ride=null;stashTame();for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
  SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
- if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
+ if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}}if(!inv.q)inv.q=[null]; // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
  Object.assign(pl,{bed:null,hun:8,thr:8,hunT:0,thrT:0,nt:0,x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
@@ -1395,8 +1396,9 @@ function useRecipe(id){const r=RECIPE[id];if(!recFits(id)){toast('Needs a crafti
  const need=recNeed(id),miss=Object.entries(need).filter(([k,n])=>!creative()&&haveN(k)<n);if(miss.length){toast('Missing '+miss.map(([k,n])=>`${n-haveN(k)} ${IT[k].n}`).join(', '));return}
  craft.cells.forEach((c,i)=>{if(c){const left=addItem(c.id,c.n);if(left)dropItem(pl.x,pl.y+10,c.id,left);craft.cells[i]=null}}); // clear the grid back into the bag
  r.pat.forEach((row,y)=>[...row].forEach((ch,x)=>{if(ch==' ')return;const id2=r.key[ch];if(!creative()){const ref=findStack(s=>s.id==id2);take1(ref)}craft.cells[y*craft.size+x]={id:id2,n:1}}));
- updateCraft();$('recipes').style.display='none';renderInv();toast(`${IT[id].n}: tap the result to craft`)}
-function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';e.style.display=on?'block':'none';
+ updateCraft();recOff();renderInv();toast(`${IT[id].n}: tap the result to craft`)}
+function recOff(){$('recipes').style.display='none';const p=$('invp');p.classList.remove('recon');p.style.width='';$('recbtn').textContent='Recipes'}
+function recipesPanel(){const e=$('recipes'),on=e.style.display!='block';if(!on){recOff();return}const p=$('invp');p.style.width=p.offsetWidth+'px';p.classList.add('recon');e.style.display='block';$('recbtn').textContent='‹ Bag';
  if(on){e.innerHTML='<input id="recq" type="search" placeholder="Search recipes…" autocomplete="off" autocorrect="off" autocapitalize="off"><div id="reclist" class="list"></div>';$('recq').value=recQ;$('recq').addEventListener('input',ev=>{recQ=ev.target.value;recList()});recList()}}
 // ---------- input ----------
 const keys={};let jx=0,jy=0,pd=null;
