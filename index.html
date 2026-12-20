@@ -663,7 +663,7 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
   const r2=hash(wx,wy,SEED+9);
   if(r2<(bb==2?(()=>{const d=fbm(wx,wy,SEED+60,9)*.7+fbm(wx,wy,SEED+61,26)*.3;return d>.58?.55:d>.46?.3:d>.36?.12:.02})():bb==1?.006:fbm(wx,wy,SEED+50,30)*.7+vn(wx/200,wy/200,SEED+6)*.4>.72?.3:bb==3?.04:.015))o[i]=1;            // forests (rainforest: dense, desert: the odd cactus)
   else if(r2>1-(fbm(wx,wy,SEED+80,18)>.66?.07:.008)){                                        // rock fields, some with ore
-   const d=Math.max(Math.abs(wx-SX),Math.abs(wy-SY)),r3=hash(wx,wy,SEED+13);o[i]=d>80&&r3<.08?4:d>20&&r3<.105?3:r3>.9?17:2}}
+   const r3=hash(wx,wy,SEED+13);o[i]=r3>.9?17:2}} // surface boulders are plain rock or coal: copper and iron only come from caves
  // tall grass meadows on open grass (temperate and rainforest)
  for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const i=y*CS+x,wx=cx*CS+x,wy=cy*CS+y;if(o[i]||t[i]>3||bm[i]==1||bm[i]==3||nearSpawn(wx,wy))continue;const m=fbm(wx,wy,SEED+70,10);if(m>.6&&hash(wx,wy,SEED+71)<(m-.6)*3.2)o[i]=34}
  // cave entrances: ~1 in 6 chunks, plus one just north-east of spawn
@@ -762,7 +762,7 @@ function buildCave(L){const r=rng(SEED*31+L*7919),t=new Uint8Array(CW*CW).fill(8
  for(let i=0;i<CW*CW;i++)if(t[i]==6&&r()<.4)t[i]=7;
  o[I(sx,sy)]=16;o[I(far[0],far[1])]=15;
  // rocks and ores, richer deeper down
- const cu=.12+Math.min(L,10)*.015,fe=L>=3?.04+Math.min(L,10)*.015:0,co=.22;
+ const cu=.12+Math.min(L,10)*.015,fe=L>=6?.04+Math.min(L,10)*.015:0,co=.22; // iron only from level 6 down
  for(let y=2;y<CW-2;y++)for(let x=2;x<CW-2;x++){const i=I(x,y);if(t[i]!=6&&t[i]!=7||o[i]||Math.hypot(x-sx,y-sy)<4||Math.hypot(x-far[0],y-far[1])<2)continue;
   if(r()<.1){const v=r();o[i]=v<fe?4:v<fe+cu?3:v<fe+cu+co?17:2}}
  for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=I(x,y);if(t[i]==8&&y<CW-1&&t[I(x,y+1)]!=8&&t[I(x,y+1)]!=9)t[i]=9}
