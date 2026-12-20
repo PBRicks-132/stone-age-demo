@@ -515,6 +515,7 @@ item('sinew','Sinew',64,g=>{for(let x=2;x<14;x++){const y=7+Math.round(Math.sin(
 item('feather','Feather',64,g=>{line(g,'#f4f4f4',4,11,11,3,2);line(g,'#d0d0dc',5,12,12,5,1);line(g,'#888',2,14,12,3,1)},{grp:'Materials',info:'Dropped by Gallimimus, Oviraptor and Velociraptor.'});
 item('rock','Small Rock',64,g=>{ell(g,'#8a8a96',5,10,2,2);ell(g,'#9a9aa4',11,9,2,2);ell(g,'#7a7a86',8,5,2,2);R(g,'#c0c0c8',4,9,1,1)},{grp:'Ammo',info:'Slingshot ammo. Craft 1 stone into 3.'});
 item('arrow','Arrow',64,g=>{line(g,'#a0683a',3,12,12,3,1);R(g,'#9a9aa4',12,2,2,2);R(g,'#c8ccd4',13,2,1,1);R(g,'#e05a4a',2,12,2,1);R(g,'#e05a4a',3,13,1,2);R(g,'#f4f4f4',4,11,1,1)},{grp:'Ammo',info:'Bow ammo.'});
+item('fern','Fern',64,g=>{line(g,'#3a7a2a',8,15,8,3,1);for(let k=0;k<5;k++){const y=4+k*2,w=5-k;line(g,'#5aa840',8,y,8-w,y-2,1);line(g,'#5aa840',8,y,8+w,y-2,1)}R(g,'#8ad060',7,2,2,1)},{grp:'Materials',info:'Sometimes drops when you cut tall grass. Hold ferns and plant-eating dinosaurs will follow you, so you can lead them into a pen. Face one and press the action button to feed it; two fed dinosaurs of the same kind will breed. Feeding a baby makes it grow faster.'});
 item('leather','Leather',64,g=>{ell(g,'#6a3a1a',8,8,6,5);ell(g,'#9a5e30',8,8,5,4);R(g,'#b87a48',5,6,3,1);R(g,'#6a3a1a',2,4,2,2);R(g,'#6a3a1a',12,11,2,2)},{grp:'Materials',info:'Dropped by plant-eaters (Triceratops, Stegosaurus, Brontosaurus, Ankylosaurus, Parasaurolophus).'});
 const AM=['leather','copper','iron'],AN=['Leather','Copper','Iron'],AC=['#9a5e30','#d8803e','#c8ccd4'],AD=['#6a3a1a','#a0542a','#8a8e98'];
 const ARM={helmet:{n:'Helmet',pat:['MMM','M M'],pts:[1,2,2],slot:0},chestplate:{n:'Chestplate',pat:['M M','MMM','MMM'],pts:[3,5,6],slot:1},
@@ -548,7 +549,7 @@ item('canteen','Canteen',1,g=>{line(g,'#5e3719',3,2,6,5,1);line(g,'#5e3719',13,2
 item('canteen_water','Canteen (Clean Water)',1,g=>{g.drawImage(IT.canteen.c,0,0);ell(g,'#3a8ad0',8,10,2,2);R(g,'#9ad8ff',7,9,1,1);R(g,'#4aa0e0',7,3,3,1)},{drink:4,grp:'Food',info:'Clean filtered water. Drink it to fill 4 thirst; the canteen stays empty afterwards so you can refill it.'});
 item('campfire','Campfire',16,g=>g.drawImage(CF[0],0,0),{place:30,grp:'Gear',info:'Place it and face it with raw meat or fish to cook: up to 4 at once, 30s each. It burns out after about 5 minutes; face the ashes with wood to relight it.'});
 item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],3,0,9,16),{place:32,grp:'Gear',info:'A stone hearth with an iron door and chimney, fed with coal. Cook up to 6 raw meat or fish at once, 30s each. Never burns out.'});
-item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Holds 3 canteens of water (one full bucket). Each canteen\'s worth takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
+item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Holds 6 canteens of water (two full buckets). Each canteen\'s worth takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
 item('table','Crafting Table',64,g=>g.drawImage(tableSpr,0,0),{place:5,grp:'Gear',info:'Place it on the ground, then face it and press the action button (or tap it) to use the 3×3 grid.'});
 const WT={club:{n:'Club',dmg:2,reach:11,cd:.55,f:'Clubs are among the oldest weapons; a simple heavy branch needs almost no shaping.'},
  sword:{n:'Sword',dmg:3,reach:12,cd:.35,f:'Swords only appeared in the Bronze Age, around 3300 BC, because long blades need metal.'},
@@ -642,13 +643,32 @@ function gen(cx,cy){const k=cy*NC+cx;let c=chunks.get(k);if(c)return c;
  if(sch&&o[sch[1]*CS+sch[0]]==13){const ck=(cx*CS+sch[0])+','+(cy*CS+sch[1]);if(!chests[ck])chests[ck]=siteLoot(site.tier)}
  c={k,cx,cy,t,o,b:bm,cv:null};chunks.set(k,c);spawnDinos(c);return c}
 // 0-2 dinos per chunk, species by weight, rolled fresh each time a chunk loads (not tied to the world seed); no carnivores within ~48 tiles of spawn
-function spawnDinos(c){if(lvl)return;const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
+function spawnDinos(c){if(lvl)return;{const ts=tameS[c.k];if(ts){delete tameS[c.k];for(const o of ts)if(SP[o.n])dinos.push(unpackD(o))}}const{cx,cy,k}=c,far=Math.max(Math.abs(cx*CS+16-SX),Math.abs(cy*CS+16-SY))>48,pool=far?SP:SP.filter(s=>s.diet!='C');
  {const site=siteAt(cx,cy);if(site){spawnTribe(site,k,cx*CS+site.ox,cy*CS+site.oy);return}}
  const R=Math.random,n=R()<.75?1+(R()<.4):0,W=s=>s.diet=='C'?s.wt*(isNight()?3.6:1.8):s.diet=='O'?s.wt*1.5:s.wt,tw=pool.reduce((a,s)=>a+W(s),0); // carnivores and omnivores weighted up
  const hunt=pool.filter(s=>s.diet!='H'),hw=hunt.reduce((a,s)=>a+W(s),0),extra=R()<(isNight()?.6:.3)?1:0; // plus a 30% chance of one extra omnivore/carnivore
  for(let m=0;m<n+extra;m++){const P=m<n?pool:hunt;let r=R()*(m<n?tw:hw),s=P[0];for(const q of P){if((r-=W(q))<0){s=q;break}}
   for(let j=0;j<16;j++){const x=(cx*CS+2+R()*28|0)*T+8,y=(cy*CS+2+R()*28|0)*T+12;
    if(!hit(x,y,s.hw,s.hh)){dinos.push({s,x,y,dir:R()<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:R()*2,home:k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}}
+// ranching: babies use the small native sprite and grow up; tame (fed or bred) dinosaurs are kept when their chunk unloads and are saved
+const GROW=300,BCD=300,LOVE=30,TAME_MAX=40;let tameS={};
+const babyOf=s=>s.bb||(s.bb=Object.assign(Object.create(s),{fr:s.lib.fr,fl:s.lib.fl,w:s.lib.w,h:s.lib.h,hw:Math.max(3,s.lib.hw-2),hh:Math.max(2,s.hh-2),hp:Math.ceil(s.hp/2),hr:undefined,baby:1,adult:s,spd:s.spd*.9}));
+const dkey=e=>((e.y/T|0)>>5)*NC+((e.x/T|0)>>5);
+const packD=e=>({n:SP.indexOf(e.s.adult||e.s),b:e.s.baby?1:0,x:Math.round(e.x),y:Math.round(e.y),hp:e.hp,age:Math.round(e.age||0),bcd:Math.round(e.bcd||0)});
+function unpackD(o){const a=SP[o.n],s=o.b?babyOf(a):a;return{s,x:o.x,y:o.y,dir:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:Math.random()*2,home:-1,hp:Math.min(s.hp,o.hp||s.hp),st:0,ft:0,cd:0,hurt:0,bar:0,tame:1,age:o.age||0,bcd:o.bcd||0}}
+function stashTame(){for(let n=dinos.length-1;n>=0;n--){const e=dinos[n];if(e.tame){(tameS[dkey(e)]||(tameS[dkey(e)]=[])).push(packD(e));dinos.splice(n,1)}}}
+const tameCount=()=>dinos.filter(e=>e.tame).length+Object.values(tameS).reduce((a,l)=>a+l.length,0);
+function feedDino(){const s=activeItem(),[ux,uy]=DV[pl.dir],fx=pl.x+ux*10,fy=pl.y-6+uy*10;let best=null,bd=1e9;for(const d of dinos){if(d.s.diet!='H'||d.s.tribe||d.s.alien)continue;const m=Math.hypot(d.x-fx,(d.y-d.s.h*.35)-fy);if(m<d.s.hw+20&&m<bd){bd=m;best=d}}
+ if(!best){toast('Plant-eaters follow you while you hold ferns · face one and press the action button to feed it');return}
+ const d=best,use=()=>{if(!creative()){s.n--;if(s.n<=0){const[l,i]=slotRef(act);l[i]=null}changed();renderHotbar()}d.tame=1;if(d.st==1)d.st=0;d.prov=0;burst(d.x,d.y-d.s.h*.6,'#7ad060',5)};
+ if(d.s.baby){use();d.age=(d.age||0)+60;toast(`The baby ${d.s.n} gobbles it up · ${Math.max(0,Math.ceil((GROW-d.age)/60))} min until grown`);return}
+ if(d.bcd>0){toast(`This ${d.s.n} needs to rest before breeding again (${Math.ceil(d.bcd/60)} min)`);return}
+ if(d.love>0){toast(`This ${d.s.n} is already looking for a mate`);return}
+ use();d.love=LOVE;burst(d.x,d.y-d.s.h*.7,'#ff6aa0',8);toast(dinos.some(e=>e!==d&&e.s===d.s&&e.love>0)?`The ${d.s.n}s are in love!`:`The ${d.s.n} wants a mate · feed another ${d.s.n} nearby`)}
+function steerTo(d,ex,ey,spd,stop){const ddx=ex-d.x,ddy=ey-d.y,dd=Math.hypot(ddx,ddy)||1;
+ if((d.pt=(d.pt||0)-1/60)<=0){d.pt=.35;d.wp=dd>28?bfs(d.x/T|0,d.y/T|0,ex/T|0,ey/T|0):null}
+ let gx=ddx,gy=ddy,gd=dd;if(d.wp){gx=d.wp[0]*T+8-d.x;gy=d.wp[1]*T+10-d.y;gd=Math.hypot(gx,gy)||1;if(gd<3)d.pt=0}
+ if(dd>stop){d.vx=gx/gd*spd;d.vy=gy/gd*spd}else{d.vx=d.vy=0;d.dir=ddx<0?2:3}return dd}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function buildCave(L){const r=rng(SEED*31+L*7919),t=new Uint8Array(CW*CW).fill(8),o=new Uint8Array(CW*CW),I=(x,y)=>y*CW+x,ok=(x,y)=>x>1&&y>1&&x<CW-2&&y<CW-2;
  const sx=CW/2-6+(r()*12|0),sy=CW-6,dig=(x,y,rr)=>{for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++)if(dx*dx+dy*dy<=rr*rr+.5&&ok(x+dx,y+dy))t[I(x+dx,y+dy)]=6};
@@ -953,7 +973,7 @@ function showTip(sel,id){const t=$('tip');const el=id&&$('inv').querySelector(se
  const r=el.getBoundingClientRect();t.textContent=IT[id].n;t.style.left=(r.left+r.width/2)+'px';t.style.top=(r.bottom+3)+'px';t.style.display='block'}
 function moveHeld(e){if(invOpen){const h=$('held');h.style.left=e.clientX+'px';h.style.top=e.clientY+'px'}}
 // ---------- combat & gathering ----------
-const OBJ={34:{n:'grass',hp:1,c:'#62ae40',drop:[],grass:1},1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
+const OBJ={34:{n:'grass',hp:1,c:'#62ae40',drop:[],rnd:[['fern',1,.45]],grass:1},1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
 const LIFE_PL=300,LIFE_W=120; // ground items vanish: 5 min if a player let go of them, 2 min if they spawned from the world
 function dropItem(x,y,id,n,w){drops.push({x:x+(Math.random()*8-4),y:y+(Math.random()*6-3),id,n,t:0,life:w?LIFE_W:LIFE_PL})}
 function frontTile(d){const[ux,uy]=DV[pl.dir];return[Math.floor((pl.x+ux*d)/T),Math.floor((pl.y-4+uy*d)/T)]}
@@ -994,11 +1014,11 @@ function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[
   const cc=cook[k],st=cc&&cc.q.length?` · ${cc.q.length} cooking, next in ${Math.ceil(30-Math.max(...cc.q.map(e=>e.t)))}s`:'';
   if(got){toast(`Took ${got} cooked food${st}`);return 1}
   toast(o==31?`Burnt out · face it with wood to relight${st}`:o==30?`Hold raw meat or fish to cook it (4 max) · burns ${Math.ceil((fires[k]||{left:0}).left/60)} more min${st}`:`Hold raw meat or fish to cook it (6 max)${st}`);return 1}
- if(o==33){const f=filt[k]||(filt[k]={raw:0,clean:0,t:0}),FCAP=3;
+ if(o==33){const f=filt[k]||(filt[k]={raw:0,clean:0,t:0}),FCAP=6;
   if(s&&s.id=='water_bucket'){const room=FCAP-f.raw-f.clean;if(room<=0){toast('The filter is full');return 1}const w=s.w??3,a=Math.min(room,w);f.raw+=a;burst(tx*T+8,ty*T+4,'#4aa0e0',6);
    if(a>=w){swapActive('bucket');toast('Poured in · filtering…')}else{s.w=w-a;changed();toast(`Poured in ${a} · ${s.w} left in the bucket`)}return 1}
   if(s&&s.id=='canteen'){if(f.clean>0){f.clean--;swapActive('canteen_water');burst(tx*T+8,ty*T+10,'#9ad8ff',5);toast('Filled the canteen with clean water');return 1}toast(f.raw?`Still filtering… ${Math.ceil(30-f.t)}s`:'The filter is empty · pour in a bucket of water');return 1}
-  toast(`Filter · ${f.clean}/3 clean, ${f.raw} filtering · use a bucket of water or a canteen`);return 1}
+  toast(`Filter · ${f.clean}/6 clean, ${f.raw} filtering · use a bucket of water or a canteen`);return 1}
  if(o==5){openInv(3,[tx,ty]);return 1}
  if(o==13){openInv(2,null,tx+','+ty);return 1}
  if(o==26){lootPyr(tx,ty);return 1}
@@ -1135,6 +1155,7 @@ function action(){autoSwing=false;if(dlg){dlgNext();return}if(sleep)return;if(mo
  if(it&&it.tool=='rod'){castOrReel();return}
  if(s&&s.id=='bucket'){for(let d=1;d<=3;d++){const[ux,uy]=DV[pl.dir],tx=Math.floor((pl.x+ux*d*8)/T),ty=Math.floor((pl.y-4+uy*d*8)/T);if(tileAt(tx,ty)==5){swapActive('water_bucket');burst(tx*T+8,ty*T+8,'#9ad8ff',6);toast('Filled the bucket');return}}toast('Face water to fill the bucket');return}
  if(s&&s.id=='water_bucket'){toast('Pour it into a water filter (you need clean water to drink)');return}
+ if(s&&s.id=='fern'){feedDino();return}
  if(it&&it.drink){if(pl.thr>=8){toast("You're not thirsty");return}pl.thr=Math.min(8,pl.thr+it.drink);swapActive('canteen');burst(pl.x,pl.y-10,'#9ad8ff',5);toast('Drank clean water');hearts();return}
  if(it&&it.raw){toast(`Cook the ${it.n.toLowerCase()} at a campfire or fireplace first`);return}
  if(it&&it.food){if(pl.hp>=pl.max&&pl.hun>=8){toast("You're full");return}pl.hp=Math.min(pl.max,pl.hp+it.food);pl.hun=Math.min(8,pl.hun+(it.hun||0));toast(`Ate ${it.n}`);take1(findStack(x=>x.id==it.id));hearts();return}
@@ -1153,7 +1174,7 @@ function biteDino(a,v){const dmg=a.s.dmg*2,dx=v.x-a.x,dy=v.y-a.y,m=Math.hypot(dx
  if(v.hp-dmg<=0){hurtDino(v,dmg,dx/m,dy/m);return}v.hp-=dmg;v.hurt=.15;v.bar=3;v.kx=dx/m*70;v.ky=dy/m*70;
  if(v.s.diet=='H'){v.st=1;v.ft=6;v.from=a}else{v.tgt=a;v.st=2}}
 function hurtDino(d,dmg,ux,uy){const s=d.s;d.prov=1;d.hp-=dmg;d.hurt=.15;d.bar=3;d.kx=ux*90;d.ky=uy*90;
- if(d.hp<=0){d.dead=1;if(d.site){tribeKills[d.site]=(tribeKills[d.site]||0)+1;if(!dinos.some(e=>e!==d&&e.site==d.site)){toast('The tribe is defeated. Their camp is yours to loot.');toastT=4}}burst(d.x,d.y-s.h*.35,s.p.c,14);if(s.drops){s.drops.forEach(([id,n])=>dropItem(d.x,d.y,id,n,1));dinos.splice(dinos.indexOf(d),1);return}const w0=s.w0||s.w,kk=s.k||1;dropItem(d.x,d.y,'sinew',(w0>=32?2:1)+(kk>2?1:0),1);dropItem(d.x,d.y,'meat',(w0>=40?3:w0>=24?2:1)+Math.round(kk-1),1);if(s.fe)dropItem(d.x,d.y,'feather',s.fe,1);if(s.diet=='H')dropItem(d.x,d.y,'leather',(w0>=32?2:1)+(kk>2?1:0),1);dinos.splice(dinos.indexOf(d),1)}
+ if(d.hp<=0){d.dead=1;if(d.site){tribeKills[d.site]=(tribeKills[d.site]||0)+1;if(!dinos.some(e=>e!==d&&e.site==d.site)){toast('The tribe is defeated. Their camp is yours to loot.');toastT=4}}burst(d.x,d.y-s.h*.35,s.p.c,14);if(s.drops){s.drops.forEach(([id,n])=>dropItem(d.x,d.y,id,n,1));dinos.splice(dinos.indexOf(d),1);return}const w0=s.w0||s.w,kk=s.k||1;if(s.baby){dropItem(d.x,d.y,'meat',1,1);dinos.splice(dinos.indexOf(d),1);return}dropItem(d.x,d.y,'sinew',(w0>=32?2:1)+(kk>2?1:0),1);dropItem(d.x,d.y,'meat',(w0>=40?3:w0>=24?2:1)+Math.round(kk-1),1);if(s.fe)dropItem(d.x,d.y,'feather',s.fe,1);if(s.diet=='H')dropItem(d.x,d.y,'leather',(w0>=32?2:1)+(kk>2?1:0),1);dinos.splice(dinos.indexOf(d),1)}
  else if(s.diet=='H'){d.st=1;d.ft=5;d.from=null}else{d.st=2;if(s.tribe)tribeAlarm(d)}}
 const AXP=[2,3,4,6],PKP=[3,4,6,12]; // per-hit power: tree hp 10 (hand 1 = 10 hits), rock 24 / copper 36 / iron 48
 function melee(w){const st=w?WT[w.wp]:HAND,dmg=w?st.dmg+w.tier:1,[ux,uy]=DV[pl.dir],ax=pl.x+ux*st.reach*.8,ay=pl.y-5+uy*st.reach*.8;
@@ -1164,7 +1185,7 @@ function melee(w){const st=w?WT[w.wp]:HAND,dmg=w?st.dmg+w.tier:1,[ux,uy]=DV[pl.d
   let p=1;if(O.grass)p=1;else if(o==1)p=w&&w.wp=='axe'?AXP[w.tier]:1;
   else{if(!w||w.wp!='pickaxe'){toast('You need a pickaxe to mine rock');return}if(w.tier<O.need){toast(`Needs a ${MN[O.need].toLowerCase()} pickaxe or better`);return}p=PKP[w.tier]}
   if(w)wearAct();const key=tx+','+ty,hp=(objHp.has(key)?objHp.get(key):O.hp)-p;burst(tx*T+8,ty*T+8,O.c,5);pl.shake={key,t:.12};
-  if(hp<=0){objHp.delete(key);setObj(tx,ty,0);O.drop.forEach(([id,n])=>dropItem(tx*T+8,ty*T+12,id,n,1))}else objHp.set(key,hp);return}}
+  if(hp<=0){objHp.delete(key);setObj(tx,ty,0);O.drop.forEach(([id,n])=>dropItem(tx*T+8,ty*T+12,id,n,1));if(O.rnd)O.rnd.forEach(([id,n,q])=>{if(Math.random()<q)dropItem(tx*T+8,ty*T+12,id,n,1)})}else objHp.set(key,hp);return}}
 function aimDir(range){let fx=pl.fx,fy=pl.fy,best=null,bd=range;for(const d of dinos){const dx=d.x-pl.x,dy=(d.y-d.s.h*.35)-(pl.y-6),m=Math.hypot(dx,dy)||1;if(m<bd&&(dx*fx+dy*fy)/m>.5){bd=m;best=[dx/m,dy/m]}}return best||[fx,fy]}
 function fire(w){const st=WT[w.wp],ref=creative()?null:findStack(ammoPred(w));
  if(!creative()&&!ref){toast(`No ${w.wp=='atlatl'?'spears':w.wp=='bow'?'arrows':'small rocks'} to fire`);return}
@@ -1188,14 +1209,15 @@ const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr,bed:pl.bed}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr,bed:pl.bed};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
-function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,tame:dinos.filter(e=>e.tame).map(packD).concat(...Object.values(tameS)),drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
+function resetWorld(){stashTame();for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
  SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
  Object.assign(pl,{bed:null,hun:8,thr:8,hunT:0,thrT:0,nt:0,x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
+ dinos.length=0;tameS={};if(d&&d.tame)for(const o of d.tame){const k=((o.y/T|0)>>5)*NC+((o.x/T|0)>>5);(tameS[k]||(tameS[k]=[])).push(o)}
  drops.length=0;if(d&&d.drops)drops.push(...d.drops.map(o=>({...o,t:1})));
  resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();modeLabel();$('msg').style.display='none';
  document.body.classList.add('playing');$('ui').style.display='none';intro=-1;if(!d&&gmode=='survival'&&!window.__noIntro)goIntro(0);else if(d&&d.intro>=0&&sv.mode=='survival')goIntro(d.intro);renderHotbar();saveGame()}
@@ -1453,7 +1475,20 @@ function update(dt){
    if(best){if(best!==d.tgt){d.tgt=best;d.st=2;d.pt=0}if(best.s.diet=='H'){if(best.st!=1){best.st=1;best.ft=6}best.from=d}else if(!best.tgt){best.tgt=d;best.st=2;best.pt=0}}}
   if(creative()){if(d.st&&!d.tgt)d.st=0}else if(alive&&!d.tgt&&(s.diet=='C'||s.diet=='O'&&nightAgg)&&d.st!=2&&dist<(s.tribe?TAG:AG)){d.st=2;if(s.tribe)tribeAlarm(d)}
   if(d.st==2&&!d.tgt&&(!alive||dist>(s.tribe?TAG:AG)*1.6||s.diet=='O'&&!d.prov&&!nightAgg)){d.st=0;d.timer=0}
-  if(d.st==2){const tg=d.tgt,ex=tg?tg.x:pl.x,ey=tg?tg.y:pl.y,ddx=ex-d.x,ddy=ey-d.y,dd=Math.hypot(ddx,ddy)||1,reach=s.hw+8+(tg?tg.s.hw*.6:0);
+  let steer=0;
+  if(s.diet=='H'&&!s.tribe&&!s.alien){
+   if(s.baby&&(d.age=(d.age||0)+dt)>=GROW){d.s=s.adult;d.hp=Math.min(d.s.hp,d.hp*2);d.age=0;burst(d.x,d.y-12,'#ffe27a',8)}
+   d.bcd=Math.max(0,(d.bcd||0)-dt);
+   if(d.love>0){d.love-=dt;if((d.ht=(d.ht||0)-dt)<=0){d.ht=.7;burst(d.x,d.y-s.h*.8,'#ff6aa0',2)}}
+   if(d.st!=1){
+    let mate=null,md=6*T;if(d.love>0)for(const e of dinos)if(e!==d&&e.s===s&&e.love>0){const m=Math.hypot(e.x-d.x,e.y-d.y);if(m<md){md=m;mate=e}}
+    if(mate){steer=1;const m=steerTo(d,mate.x,mate.y,s.spd*.6,s.hw+mate.s.hw);
+     if(m<=s.hw+mate.s.hw+2&&dinos.indexOf(d)<dinos.indexOf(mate)){d.love=mate.love=0;d.bcd=mate.bcd=BCD;
+      if(tameCount()>=TAME_MAX){if(dist<VW)toast('Your herds are as big as they can get')}
+      else{const b=babyOf(s),bx=(d.x+mate.x)/2,by=(d.y+mate.y)/2;dinos.push({s:b,x:bx,y:by,dir:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:1,home:d.home,hp:b.hp,st:0,ft:0,cd:0,hurt:0,bar:0,tame:1,age:0,bcd:0});
+       burst(bx,by-10,'#ff6aa0',12);if(dist<VW)toast(`A baby ${s.n} was born!`)}}}
+    else if(alive&&dist<7*T&&(activeItem()||{}).id=='fern'&&!d.prov){steer=1;steerTo(d,pl.x,pl.y,Math.max(s.spd*.9,24),s.hw+14)}}}
+  if(steer){}else if(d.st==2){const tg=d.tgt,ex=tg?tg.x:pl.x,ey=tg?tg.y:pl.y,ddx=ex-d.x,ddy=ey-d.y,dd=Math.hypot(ddx,ddy)||1,reach=s.hw+8+(tg?tg.s.hw*.6:0);
    if((d.pt=(d.pt||0)-dt)<=0){d.pt=.35;d.wp=dd>28?bfs(d.x/T|0,d.y/T|0,ex/T|0,ey/T|0):null}
    let gx=ddx,gy=ddy,gd=dd;if(d.wp){gx=d.wp[0]*T+8-d.x;gy=d.wp[1]*T+10-d.y;gd=Math.hypot(gx,gy)||1;if(gd<3)d.pt=0}
    if(dd>reach*.8){d.vx=gx/gd*s.spd;d.vy=gy/gd*s.spd}else d.vx=d.vy=0;d.dir=ddx<0?2:3;if(dd<reach&&d.cd<=0){d.cd=1.1;if(tg)biteDino(d,tg);else hurtPl(d)}}
@@ -1536,7 +1571,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  const c0=Math.floor(cx/CPX),c1=Math.floor((cx+VW)/CPX),r0=Math.floor(cy/CPX),r1=Math.floor((cy+VH)/CPX);
  for(let j=r0;j<=r1;j++)for(let i=c0;i<=c1;i++){if(i>=NC||j>=NC)continue;const c=gen(i,j);if(!c.cv)bake(c);ctx.drawImage(c.cv,i*CPX,j*CPX)}
  let pre=1;for(let j=r0-1;j<=r1+1&&pre;j++)for(let i=c0-1;i<=c1+1&&pre;i++)if(i>=0&&j>=0&&i<NC&&j<NC){const k=j*NC+i;if(!chunks.has(k)){gen(i,j);pre=0}else{const c=chunks.get(k);if(!c.cv){bake(c);pre=0}}}
- for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--)if(dinos[n].home==k)dinos.splice(n,1)}
+ for(const[k,c]of chunks)if(c.cx<c0-2||c.cx>c1+2||c.cy<r0-2||c.cy>r1+2){chunks.delete(k);for(let n=dinos.length-1;n>=0;n--){const e=dinos[n];if(e.tame?dkey(e)==k:e.home==k){if(e.tame)(tameS[k]||(tameS[k]=[])).push(packD(e));dinos.splice(n,1)}}}
  const x0=Math.max(0,cx/T|0),x1=Math.min(WTL-1,(cx+VW)/T|0),y0=Math.max(0,cy/T|0),y1=Math.min(WTL-1,(cy+VH)/T+2|0);
  const L=[],sk=pl.shake&&pl.shake.t>0?pl.shake.key:'';
  for(let y=y0;y<=Math.min(WTL-1,y1+2*PYR);y++)for(let x=Math.max(0,x0-PYR);x<=Math.min(WTL-1,x1+PYR);x++){const o=chunkAt(x,y).o[(y&31)*CS+(x&31)];if(o&&(o==14||o==19||o==36||o==37||o==39||y<=y1&&x>=x0&&x<=x1))L.push({y:FLAT[o]?y*T:y*T+16,i:o==34?TG[(nowT*2.2+x*.37+y*.13)%3|0]:o==1?treeSpr(x,y):o==30?CF[(nowT*8+x)%3|0]:o==32?FP[(nowT*8+y)%3|0]:o==33?(filt[x+','+y]&&filt[x+','+y].raw+filt[x+','+y].clean?FILT1:FILT0):o==21?SPK[spikeUp(x,y)]:o>=6&&o<=12?objSpr(o,x,y):OBJIMG[o],x:x*T+(OBJDX[o]||0)+(o==1||o==34?(hash(x,y,11)*7|0)-3:0)+(sk==x+','+y?(Math.random()<.5?-1:1):0),dy:y*T+OBJDY[o]+(o==1?(hash(x,y,12)*5|0)-2:0)})}
