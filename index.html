@@ -1108,8 +1108,8 @@ function canPlace(tx,ty){if((cave&&cave.intro)||!inb(tx,ty)||objAt(tx,ty)||SOLID
 function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick something to build first');return}
  const ref=findStack(s=>s.id==build.item);if(!creative()&&!ref){toast(`No ${IT[build.item].n.toLowerCase()} left`);return}
  if(!canPlace(tx,ty)){toast("Can't build there");return}setObj(tx,ty,BUILD[build.item]);if(BUILD[build.item]==30)fires[tx+','+ty]={left:300,z:lvl};burst(tx*T+8,ty*T+8,'#c8b090',4);if(ref)take1(ref);renderHotbar()}
-function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=o==30?'campfire':o==31?null:UNBUILD[o];if(!id){toast('Only things you built can be removed');return}
- setObj(tx,ty,0);dropChest(tx,ty);delete fires[tx+','+ty];delete filt[tx+','+ty];{const c=cook[tx+','+ty];if(c){for(const e of c.q)dropItem(tx*T+8,ty*T+12,Object.keys(IT).find(i=>IT[i].raw==e.id)||e.id,1);for(const id of c.done)dropItem(tx*T+8,ty*T+12,id,1);delete cook[tx+','+ty]}}burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const left=addItem(id,1);if(left)dropItem(tx*T+8,ty*T+12,id,1)}renderHotbar()}
+function buildRemove(){const[tx,ty]=curTile(),o=objAt(tx,ty),id=o==30?'campfire':o==31?'wood':UNBUILD[o];if(!id){toast('Only things you built can be removed');return}
+ setObj(tx,ty,0);dropChest(tx,ty);delete fires[tx+','+ty];delete filt[tx+','+ty];{const c=cook[tx+','+ty];if(c){for(const e of c.q)dropItem(tx*T+8,ty*T+12,Object.keys(IT).find(i=>IT[i].raw==e.id)||e.id,1);for(const id of c.done)dropItem(tx*T+8,ty*T+12,id,1);delete cook[tx+','+ty]}}burst(tx*T+8,ty*T+8,'#c8b090',4);if(!creative()){const n=o==31?2:1,left=addItem(id,n);if(left)dropItem(tx*T+8,ty*T+12,id,left)}if(o==31)toast('Cleared the burnt-out campfire · +2 Wood');renderHotbar()}
 // ---------- fishing ----------
 // bite -> screen flicker -> name banner -> reel minigame: hold to lift the green bar, keep the fish inside it until the meter fills
 const MGD=[{bh:.34,sp:2.2,hop:.3,dw:1.3},{bh:.28,sp:3,hop:.42,dw:1.05},{bh:.23,sp:3.8,hop:.55,dw:.8},{bh:.19,sp:4.8,hop:.7,dw:.6}];
@@ -1681,7 +1681,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
   ctx.globalAlpha=.7;line(ctx,'#e8dcc0',rx,ry,Math.round(fish.x),by);ctx.globalAlpha=1;R(ctx,'#fff',Math.round(fish.x)-1,by-1,2,1);R(ctx,'#e05a4a',Math.round(fish.x)-1,by,2,1);
   if(fish.bite>0){R(ctx,'#ffe14d',Math.round(pl.x)-1,Math.round(pl.y)-24,2,5);R(ctx,'#ffe14d',Math.round(pl.x)-1,Math.round(pl.y)-18,2,2)}}
  if(build.on&&mode=='play'){const R0=buildR();ctx.fillStyle='rgba(255,255,255,.6)';for(let a=0;a<120;a+=2)ctx.fillRect(Math.round(pl.x+Math.cos(a/120*6.283)*R0)-1,Math.round(pl.y-4+Math.sin(a/120*6.283)*R0),2,2);
-  const[tx,ty]=curTile(),rm=UNBUILD[objAt(tx,ty)],ok=build.item&&canPlace(tx,ty),c=ok?'#5ad05a':rm?'#ffd34d':'#e23b3b';
+  const[tx,ty]=curTile(),rm=UNBUILD[objAt(tx,ty)]||objAt(tx,ty)==30||objAt(tx,ty)==31,ok=build.item&&canPlace(tx,ty),c=ok?'#5ad05a':rm?'#ffd34d':'#e23b3b';
   if(ok){ctx.globalAlpha=.5;ctx.drawImage(OBJIMG[BUILD[build.item]],tx*T,ty*T+OBJDY[BUILD[build.item]]);ctx.globalAlpha=1}
   ctx.fillStyle=c;ctx.fillRect(tx*T,ty*T,16,1);ctx.fillRect(tx*T,ty*T+15,16,1);ctx.fillRect(tx*T,ty*T,1,16);ctx.fillRect(tx*T+15,ty*T,1,16)}
  for(const a of tps){const ux=Math.sign(a.vx),uy=Math.sign(a.vy);line(ctx,'#5a4426',Math.round(a.x-ux*4),Math.round(a.y-uy*4),Math.round(a.x),Math.round(a.y));R(ctx,'#5ad05a',Math.round(a.x),Math.round(a.y),1,1)}
