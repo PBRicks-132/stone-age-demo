@@ -98,6 +98,7 @@ body:not(.playing) #bld,body:not(.playing) #rem,body:not(.playing) #bmsg{display
 .fact::before{content:'Did you know? ';color:#ffd34d;font-weight:bold}
 .fact.info::before{content:'How to get it: '}
 #toast{z-index:5}
+#dlg{display:none;position:fixed;inset:0;z-index:30}#dlg .panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + var(--sl) + 96px);width:min(92vw,540px);box-sizing:border-box;padding:12px 14px 20px;min-height:96px;font:15px/1.45 ui-monospace,Menlo,monospace;color:#f4e4c8;box-shadow:0 6px 0 rgba(0,0,0,.4)}#dlgN{display:block;color:#ffd84a;margin-bottom:4px}#dlgS{position:absolute;right:10px;top:10px;font-size:11px;color:#c8a070;padding:4px 6px;margin:-4px -6px}#dlgM{position:absolute;right:12px;bottom:6px;color:#d9a066;font-size:12px;animation:dlgb 1s infinite}@keyframes dlgb{50%{opacity:.2}}
 table{border-collapse:collapse;width:100%;font-size:13px}
 td{padding:5px 4px;border-bottom:1px solid #5a4030;vertical-align:top}
 td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
@@ -124,7 +125,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 <body>
 <canvas id="c"></canvas>
 <div id="top"><div id="hearts"></div><div id="mode"></div><div id="hud"></div></div>
-<div id="devbtn" data-act="dev">&gt;_</div><div id="dev"><input id="devin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="/help · /spawnufo · /spawn wood 20"></div>
+<div id="dlg"><div class="panel"><b id="dlgN"></b><span id="dlgS">Skip intro ›</span><div id="dlgT"></div><span id="dlgM"></span></div></div><div id="devbtn" data-act="dev">&gt;_</div><div id="dev"><input id="devin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="/help · /spawnufo · /spawn wood 20"></div>
 <div id="msg"></div>
 <div id="atk"></div>
 <div id="bld"></div>
@@ -614,6 +615,63 @@ function buildCave(L){const r=rng(SEED*31+L*7919),t=new Uint8Array(CW*CW).fill(8
   if(r()<.1){const v=r();o[i]=v<fe?4:v<fe+cu?3:v<fe+cu+co?17:2}}
  for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=I(x,y);if(t[i]==8&&y<CW-1&&t[I(x,y+1)]!=8&&t[I(x,y+1)]!=9)t[i]=9}
  return{t,o,sx,sy,far,lake,reach:q.filter(([x,y])=>D[I(x,y)]>10)}}
+// ---------- survival intro: home cave with the Elder and Grok ----------
+const recol=(c,M)=>mk(c.width,c.height,g=>{g.drawImage(c,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data,P=Object.entries(M).map(([k,v])=>[parseInt(k.slice(1),16),v]);
+ for(let i=0;i<a.length;i+=4){const v=a[i]<<16|a[i+1]<<8|a[i+2];for(const[k,n]of P)if(v==k){const h=parseInt(n.slice(1),16);a[i]=h>>16;a[i+1]=h>>8&255;a[i+2]=h&255}}g.putImageData(d,0,0)});
+const ELDER=[0,1].map(f=>mk(16,16,g=>{g.drawImage(recol(PS[0][0],{[HR]:'#e4e0d8',[SK]:'#c89068',[TU]:'#7a6a50',[FU]:'#b8ac90'}),0,f);
+ R(g,'#ecead8',5,5,6,2);R(g,'#ecead8',6,7,4,2);R(g,'#d0ccb8',7,9,2,1);R(g,'#5a3a1a',6,4,4,1);R(g,'#2a1a0e',6,4,1,1);R(g,'#2a1a0e',9,4,1,1);
+ R(g,'#6a4424',13,3,1,13);R(g,'#8a5a30',12,2,3,2);R(g,'#c89068',12,7+f,2,2)}));
+const GROK=[0,1].map(f=>mk(16,16,g=>{g.drawImage(recol(PS[3][0],{[HR]:'#7a2c12',[TU]:'#8a5a2a',[SK]:'#d89468'}),0,0);R(g,'#7a2c12',9,5,3,2);
+ line(g,'#5a3519',11,8,15,f?5:7);R(g,'#c8a070',15,f?4:6,1,1)}));
+let intro=-1,dlg=null;
+function buildHome(){const t=new Uint8Array(CW*CW).fill(8),o=new Uint8Array(CW*CW),use={},I=(x,y)=>y*CW+x,r=rng(SEED+99);
+ for(let y=4;y<=15;y++)for(let x=4;x<=20;x++){const dx=(x-12)/8.6,dy=(y-9.6)/5.8;if(dx*dx+dy*dy<=1+r()*.12)t[I(x,y)]=r()<.4?7:6}
+ for(let y=14;y<=18;y++)for(let x=11;x<=13;x++)if(!(x==13&&y>15))t[I(x,y)]=6;for(let y=19;y<=21;y++)for(let x=11;x<=12;x++)t[I(x,y)]=0;
+ for(let y=1;y<CW;y++)for(let x=0;x<CW;x++)if(t[I(x,y-1)]==8&&(t[I(x,y)]==6||t[I(x,y)]==7))t[I(x,y-1)]=9;
+ o[I(8,9)]=30;o[I(6,8)]=33;o[I(7,9)]=20;use[I(7,9)]='grok';o[I(16,8)]=20;use[I(16,8)]='elder';o[I(5,6)]=18;o[I(18,6)]=18;o[I(12,5)]=18;o[I(19,10)]=18;
+ [[5,12],[19,11],[17,13],[9,13],[6,10]].forEach(([x,y])=>{if(t[I(x,y)]==6||t[I(x,y)]==7)o[I(x,y)]=2});
+ return{t,o,use,key:'home',intro:1,exitY:19}}
+const ITN=id=>IT[id].n,cnt=id=>LISTS().reduce((a,l)=>a+l.reduce((b,s)=>b+(s&&s.id==id?s.n:0),0),0);
+function give(id,n){const left=addItem(id,n);if(left)dropItem(pl.x,pl.y+10,id,left);toast(`+${n} ${ITN(id)}`);renderHotbar()}
+function goIntro(step){intro=step;caveRet={x:SX*T+8,y:SY*T+10};wmods=mods;wdrops=drops.splice(0);mods={};lvl=-3;resetWorld();cave=buildHome();
+ fires['8,9']={left:1e9,z:-3};filt['6,8']={raw:1,clean:2,t:14};pl.x=12*T+8;pl.y=11*T+10;pl.dir=1;pl.kx=pl.ky=0;lvlBan=2.8;modeLabel();
+ if(step==2){const need=2-cnt('cooked_meat')-cnt('meat');if(need>0)addItem('meat',need)}
+ if(step==3&&!cnt('canteen')&&!cnt('canteen_water'))addItem('canteen',1);
+ setTimeout(()=>{if(cave&&cave.intro&&!dlg){if(intro==0)elderTalk();else toast(['','Talk to Grok by the fire','Cook the meat on the fire','Fill the canteen at the filter','Talk to the Elder','The way out is south'][intro]||'')}},step?300:1400)}
+function leaveIntro(){intro=-1;delete filt['6,8'];leaveCave();setTimeout(()=>{lvlBan=2.8;toast('Rocks tumble down behind you. There is no way back.');toastT=4;saveGame()},700)}
+function say(who,lines,done){dlg={who,lines,i:0,c:0,done};$('dlg').style.display='block';$('dlgN').textContent=who;dlgShow()}
+function dlgShow(){const l=dlg.lines[dlg.i];if(typeof l=='function'){l();dlg.i++;if(dlg.i>=dlg.lines.length)return dlgEnd();return dlgShow()}dlg.c=0;$('dlgT').textContent='';$('dlgM').textContent=''}
+function dlgTick(dt){if(!dlg)return;const l=dlg.lines[dlg.i];if(typeof l!='string')return;if(dlg.c<l.length){dlg.c=Math.min(l.length,dlg.c+dt*55);$('dlgT').textContent=l.slice(0,dlg.c|0);if(dlg.c>=l.length)$('dlgM').textContent=dlg.i<dlg.lines.length-1?'▼':'■'}}
+function dlgNext(){if(!dlg)return;const l=dlg.lines[dlg.i];if(typeof l=='string'&&dlg.c<l.length){dlg.c=l.length;dlgTick(0);return}dlg.i++;if(dlg.i>=dlg.lines.length)return dlgEnd();dlgShow()}
+function dlgEnd(){const f=dlg.done;dlg=null;$('dlg').style.display='none';pl.acd=.3;if(f)f()}
+function elderTalk(){
+ if(intro==0)say('Elder',["Ah… you're awake. The fever broke in the night. Good.","Sit. Listen. The world outside is big, and it is full of giants. Dinosaurs.","Long-necks, horn-faces, plate-backs… they eat plants. Leave them be and they will leave you be. Mostly.",
+  "Some eat anything. Those may test you. And the hunters — raptors, frill-necks, the big-toothed ones — they will hunt YOU.","But every beast that falls gives meat. That is how our people live.",
+  ()=>{give('wood_club',1)},"Take this club. For the hunters.",()=>{give('wood_axe',1)},"And this axe. Trees give wood, and wood makes nearly everything.","Now go see Grok by the fire. Nobody hunts well on an empty belly."],()=>{intro=1;saveGame()});
+ else if(intro<4)say('Elder',[["Go on. Grok is by the fire.","Grok is by the fire. Go on.","Do what Grok tells you. He has kept this tribe fed for twenty winters.","Fill your canteen at the filter, then come back to me."][intro]]);
+ else if(intro==4)say('Elder',["You have food, water and weapons. Now listen close.","The squares beside your hearts are your belly and your thirst. Let them empty and you will weaken.","Keep both nearly full and your wounds will heal on their own.",
+  "Wood and stone make tools. Build a crafting table and you can make far more.","The sands are hot and dry. You will thirst faster there.","The snowlands freeze the unprotected. Wear good armor, or stay near a fire.",
+  "In the jungle the rain comes often, and rain drowns a campfire. A stone fireplace never goes out.","If you fall, your things stay where you fell. Go back for them.","…One more thing.",
+  "Under the earth there are caves. From them come sounds no beast should make. Clicking. Humming.","Hunters who went down came back talking of lights in the dark, and creatures with too many eyes. Some never came back.",
+  "And in the desert stand old stone tombs. Treasure, they say. Traps, I say.","If you go below, bring torches. And come back alive.","The way out is to the south. Once you step into the light, there is no coming back here.","Go well, child."],()=>{intro=5;saveGame()});
+ else say('Elder',['The way out is to the south. Go well, child.'])}
+function grokTalk(){
+ if(intro==0)say('Grok',['Hrm. Elder wants you first. Go.']);
+ else if(intro==1)say('Grok',['Hrm. You. Hungry? Meat no good raw. Make you sick.',()=>{give('meat',2)},'Here. Two cuts. Hold meat, face fire, put it on. Little ring shows when done.','Take it off the fire when it ready.'],()=>{intro=2;saveGame()});
+ else if(intro==2)say('Grok',[cnt('meat')?'Hold raw meat. Face fire. Put on.':'Meat on fire. Wait. Then take it off.']);
+ else if(intro==3)say('Grok',['Hold canteen, face filter. Clean water inside.']);
+ else say('Grok',[['Go. Elder wants to talk.','Elder done talking? Then go. Hunt well.'][intro==4?0:1]])}
+function introStep(){if(!cave||!cave.intro||dlg||trans)return;
+ if(intro==2&&cnt('cooked_meat')>=2)say('Grok',['Good. Smell good. Keep it for later. Eat when belly growls.','Now water. River water make you sick too. Must filter it.',()=>{give('canteen',1)},'Here, canteen. Filter has clean water. Hold canteen, face filter.'],()=>{intro=3;saveGame()});
+ else if(intro==3&&cnt('canteen_water')>=1)say('Grok',['Good. Out there: fill bucket at water, pour in a filter, wait, fill canteen. Same as Grok.','Go. Elder wants to talk before you leave.'],()=>{intro=4;saveGame()});
+ const ty=Math.floor((pl.y-3)/T);if(ty>=cave.exitY){if(intro<5){pl.y=(cave.exitY-1)*T+8;say('Elder',[intro<4?"Not yet, child. You are not ready.":"Wait. Come here. I have more to tell you."])}else leaveIntro()}}
+function introUse(tx,ty){const k=cave.use[ty*CW+tx];if(k=='elder')elderTalk();else if(k=='grok')grokTalk();return 1}
+function introProps(L){const f=(nowT*2|0)%2,b=Math.sin(nowT*4)*1.5;L.push({i:GROK[(nowT*3|0)%2],x:7*T,dy:9*T-4,y:9*T+12});L.push({i:ELDER[f],x:16*T,dy:8*T-4,y:8*T+12});
+ const who=intro==0||intro==4||intro==5?16:intro==1||intro==2||intro==3?7:0,wy=who==16?8:9;if(who&&!dlg&&!(intro==2&&cnt('meat'))&&intro!=3&&intro!=5)L.push({i:BANG,x:who*T+5,dy:Math.round(wy*T-14+b),y:9999})}
+const BANG=mk(6,9,g=>{R(g,'#000',1,0,4,9);R(g,'#ffd84a',2,1,2,4);R(g,'#ffd84a',2,6,2,2)});
+
+function skipIntro(){if(dlg){dlg.done=null;dlgEnd()}for(const id of['wood_club','wood_axe'])if(!cnt(id))addItem(id,1);for(const l of LISTS())for(let i=0;i<l.length;i++)if(l[i]&&l[i].id=='meat')l[i]=null;
+ const m=2-cnt('cooked_meat');if(m>0)addItem('cooked_meat',m);if(!cnt('canteen_water')){const c=findStack(x=>x.id=='canteen');if(c)c[0][c[1]]=null;addItem('canteen_water',1)}changed();renderHotbar();intro=5;leaveIntro()}
 function buildPyr(key){const[kx,ky]=key.split(',').map(Number),r=rng(SEED^Math.imul(kx,73856093)^Math.imul(ky,19349663)),N=15,t=new Uint8Array(CW*CW).fill(11),o=new Uint8Array(CW*CW),I=(x,y)=>y*CW+x;
  const cx=i=>1+3*i,seen=new Uint8Array(N*N),link=[],st=[[7,14]];seen[14*N+7]=1;
  for(let j=0;j<N;j++)for(let i=0;i<N;i++)for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)t[I(cx(i)+dx,cx(j)+dy)]=10;
@@ -666,7 +724,7 @@ const bSpr=[0,1,2,3].map(f=>mk(24,24,g=>{ell(g,'#6e6458',12,12,11,11);ell(g,'#8a
 function spawnAliens(L){const pool=AL.filter(a=>a.lvl<=L&&a.lvl>=Math.min(L,10)-3),n=Math.min(24,6+L),r=rng(SEED+L*131);
  for(let m=0;m<n&&cave.reach.length;m++){const s=pool[r()*pool.length|0],[x,y]=cave.reach[r()*cave.reach.length|0],px=x*T+8,py=y*T+12;
   if(!hit(px,py,s.hw,s.hh))dinos.push({s,x:px,y:py,dir:r()<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:-1,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0})}}
-const zoneName=()=>lvl<0?'PYRAMID':lvl?'CAVE · LEVEL '+lvl:(BNAME[curB]||'').toUpperCase();
+const zoneName=()=>lvl==-3?'HOME CAVE':lvl<0?'PYRAMID':lvl?'CAVE · LEVEL '+lvl:(BNAME[curB]||'').toUpperCase();
 function modeLabel(){$('mode').textContent=[sv&&sv.mode=='creative'?'CREATIVE':'',zoneName()].filter(Boolean).join(' · ')}
 function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeInv();setBuild(false);fish=null;
   if(!lvl){caveRet={x:etx*T+8,y:(ety+1)*T+10};wmods=mods;wdrops=drops.splice(0)}else drops.length=0;
@@ -784,7 +842,7 @@ function dropItem(x,y,id,n){drops.push({x:x+(Math.random()*8-4),y:y+(Math.random
 function frontTile(d){const[ux,uy]=DV[pl.dir];return[Math.floor((pl.x+ux*d)/T),Math.floor((pl.y-4+uy*d)/T)]}
 // ---------- build mode: player stands still, joystick moves a cursor up to half a portrait screen-width away ----------
 const buildR=()=>Math.min(VW,VH)/2;
-function setBuild(on){if(mode!='play'||pl.dead)on=false;build.on=on;document.body.classList.toggle('building',on);fish=null;
+function setBuild(on){if(on&&cave&&cave.intro){toast("Not in the Elder's cave");on=false}if(mode!='play'||pl.dead)on=false;build.on=on;document.body.classList.toggle('building',on);fish=null;
  if(on){const[ux,uy]=DV[pl.dir];build.cx=pl.x+ux*16;build.cy=pl.y-4+uy*16;const a=activeItem();if(a&&BUILD[a.id])build.item=a.id;pl.mv=false}
  renderHotbar()}
 const curTile=()=>[Math.floor(build.cx/T),Math.floor(build.cy/T)];
@@ -807,7 +865,7 @@ function progInd(){const vx0=camX-16,vy0=camY-16,vx1=camX+VW+16,vy1=camY+VH+16,p
   if(f.clean)bub(px-(f.raw?7:0),py,IT.canteen_water.c,f.clean,'rgba(60,140,220,.95)');
   if(f.raw)ring(px+(f.clean?7:0),py,f.t/30,'#5ab8ff',f.raw,null)}
  ctx.textAlign='left'}
-function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];
+function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[s.id];if(o==20&&cave&&cave.intro)return introUse(tx,ty);
  if(o>=30&&o<=33&&it&&(it.food||it.drink))return 0; // eating/drinking beats using the fire or filter
  if(o>=30&&o<=32){const c=cook[k],cap=o==32?6:4;let got=0;
   if(c&&c.done.length){for(const id of c.done){const left=addItem(id,1);if(left)dropItem(pl.x,pl.y+10,id,1);got++}c.done=[];burst(tx*T+8,ty*T+4,'#ffd080',6)}
@@ -815,7 +873,7 @@ function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[
   if(o==31&&s&&s.id=='wood'){take1(slotRef(act));setObj(tx,ty,30);fires[k]={left:300,z:lvl};burst(tx*T+8,ty*T+6,'#ffb050',8);toast(got?`Took ${got} cooked · relit the campfire`:'Relit the campfire');return 1}
   if(it&&it.raw){if(o==31){toast(got?`Took ${got} cooked · relight the fire with wood first`:'Burnt out · face it with wood to relight');return 1}
    const cc=cook[k]||(cook[k]={q:[],done:[],z:lvl});if(cc.q.length+cc.done.length>=cap){toast(`The fire is full (${cap}/${cap})`);return 1}
-   take1(slotRef(act));cc.q.push({id:it.raw,t:0});burst(tx*T+8,ty*T+4,'#ffb050',5);toast(`${got?`Took ${got} cooked · `:''}Cooking ${IT[it.raw].n.replace('Cooked ','')} · ${cc.q.length}/${cap} · 30s`);return 1}
+   take1(slotRef(act));cc.q.push({id:it.raw,t:cave&&cave.intro?22:0});burst(tx*T+8,ty*T+4,'#ffb050',5);toast(`${got?`Took ${got} cooked · `:''}Cooking ${IT[it.raw].n.replace('Cooked ','')} · ${cc.q.length}/${cap} · ${cave&&cave.intro?8:30}s`);return 1}
   const cc=cook[k],st=cc&&cc.q.length?` · ${cc.q.length} cooking, next in ${Math.ceil(30-Math.max(...cc.q.map(e=>e.t)))}s`:'';
   if(got){toast(`Took ${got} cooked food${st}`);return 1}
   toast(o==31?`Burnt out · face it with wood to relight${st}`:o==30?`Hold raw meat or fish to cook it (4 max) · burns ${Math.ceil((fires[k]||{left:0}).left/60)} more min${st}`:`Hold raw meat or fish to cook it (6 max)${st}`);return 1}
@@ -828,7 +886,7 @@ function useObj(tx,ty){const o=objAt(tx,ty),k=tx+','+ty,s=activeItem(),it=s&&IT[
  if(o==26){lootPyr(tx,ty);return 1}
  if(OPEN[o]){const n=OPEN[o];setObj(tx,ty,n);if(!PASS[n]&&(hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh)))){setObj(tx,ty,o);toast("Something's in the way");return 1}burst(tx*T+8,ty*T+6,'#c8b090',3);return 1}
  return 0}
-function canPlace(tx,ty){if(!inb(tx,ty)||objAt(tx,ty)||SOLIDT(tileAt(tx,ty))||(lvl&&(build.item=='chest'||build.item=='filter')))return false;const o=BUILD[build.item];if(!o)return false;
+function canPlace(tx,ty){if((cave&&cave.intro)||!inb(tx,ty)||objAt(tx,ty)||SOLIDT(tileAt(tx,ty))||(lvl&&(build.item=='chest'||build.item=='filter')))return false;const o=BUILD[build.item];if(!o)return false;
  const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31),m=mods[c.k],had=!!m&&i in m,prev=had?m[i]:0;
  setObj(tx,ty,o);const bad=hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh));c.o[i]=0;if(had)mods[c.k][i]=prev;else delete mods[c.k][i];return!bad}
 function buildPlace(){const[tx,ty]=curTile();if(!build.item){toast('Pick something to build first');return}
@@ -952,7 +1010,7 @@ function castOrReel(){if(fish){if(!mg){toast('Reeled in');fish=null}return}
  for(let d=1;d<=4;d++){const tx=tx0+ux*d,ty=ty0+uy*d;if(tileAt(tx,ty)==5){wearAct();fish={x:tx*T+8,y:ty*T+8,wait:2+Math.random()*4,bite:0,t:0};return}if(solidAt(tx,ty))break}
  toast('Face water to fish')}
 let autoSwing=false;
-function action(){autoSwing=false;if(mode!='play'||pl.dead||invOpen||mg)return;
+function action(){autoSwing=false;if(dlg){dlgNext();return}if(mode!='play'||pl.dead||invOpen||mg)return;
  if(build.on){buildPlace();return}
  const ft=frontTile(12);if(useObj(...ft))return;
  const s=activeItem(),it=s&&IT[s.id];
@@ -968,6 +1026,7 @@ function action(){autoSwing=false;if(mode!='play'||pl.dead||invOpen||mg)return;
  if(w&&WT[w.wp].ammo)fire(w);else melee(w)}
 function place(it){const[tx,ty]=frontTile(14);
  if(!inb(tx,ty)||objAt(tx,ty)||SOLIDT(tileAt(tx,ty))){toast("Can't place that there");return}
+ if(cave&&cave.intro){toast("Not in the Elder's cave");return}
  if(lvl&&(it.place==13||it.place==33)){toast(`${it.n}s can't be placed here`);return}
  setObj(tx,ty,it.place);
  if(hit(pl.x,pl.y,4,4)||dinos.some(d=>hit(d.x,d.y,d.s.hw,d.s.hh))){setObj(tx,ty,0);toast("Something's in the way");return}
@@ -1008,7 +1067,7 @@ const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,drops:(lvl?wdrops:drops).map(({x,y,id,n})=>({x,y,id,n}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
  SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
@@ -1018,8 +1077,8 @@ function startGame(slot,d,gmode){if(invOpen)closeInv();
  Object.assign(pl,{hun:8,thr:8,hunT:0,thrT:0,nt:0,x:SX*T+8,y:SY*T+10,hp:10,dir:0,fx:0,fy:1,dead:0,inv:0,kx:0,ky:0,lastHurt:99,acd:0,atk:0},d?d.pl:{});
  drops.length=0;if(d&&d.drops)drops.push(...d.drops.map(o=>({...o,t:1})));
  resetWorld();mode='play';build.on=false;build.item=null;fish=null;mg=null;document.body.classList.remove('fishing');document.body.classList.remove('building');heartsHP=-1;hearts();modeLabel();$('msg').style.display='none';
- document.body.classList.add('playing');$('ui').style.display='none';renderHotbar();saveGame()}
-function quitToMenu(){closeInv();setBuild(false);saveGame();lvl=0;cave=null;trans=null;mode='menu';sv=null;SEED=1337;mods={};resetWorld();drops.length=0;document.body.classList.remove('playing');$('ui').style.display='flex';show('title')}
+ document.body.classList.add('playing');$('ui').style.display='none';intro=-1;if(!d&&gmode=='survival'&&!window.__noIntro)goIntro(0);else if(d&&d.intro>=0&&sv.mode=='survival')goIntro(d.intro);renderHotbar();saveGame()}
+function quitToMenu(){closeInv();setBuild(false);saveGame();if(dlg){dlg=null;$('dlg').style.display='none'}intro=-1;lvl=0;cave=null;trans=null;mode='menu';sv=null;SEED=1337;mods={};resetWorld();drops.length=0;document.body.classList.remove('playing');$('ui').style.display='flex';show('title')}
 addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 // ---------- menus ----------
 let libTab='creatures',libSel=null,la=null,pendingDel=-1,newSlot=-1;
@@ -1136,6 +1195,7 @@ atkEl.addEventListener('pointerdown',e=>{atkEl.classList.add('on');action();e.pr
 const hammer=mk(12,12,g=>{line(g,'#7a4a26',2,10,7,5,2);R(g,'#9a9aa4',5,1,6,3);R(g,'#6e6e78',5,4,6,1);R(g,'#c8ccd4',6,1,2,1)}).toDataURL();
 for(const[id,fn,ic]of[['bld',()=>setBuild(!build.on),hammer],['rem',()=>buildRemove(),IT.stone_pickaxe.url]]){const el=$(id);el.style.backgroundImage=`url(${ic})`;
  el.addEventListener('pointerdown',e=>{el.classList.add('on');if(!invOpen)fn();e.preventDefault()});['pointerup','pointercancel','pointerleave'].forEach(n=>el.addEventListener(n,()=>el.classList.remove('on')))}
+$('dlg').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.target.id=='dlgS')skipIntro();else dlgNext()});
 ['pointerup','pointercancel','pointerleave'].forEach(n=>atkEl.addEventListener(n,()=>atkEl.classList.remove('on')));
 // taps on UI: fire on pointerup if the finger didn't move (so lists can scroll)
 document.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,b:e.button};moveHeld(e)});
@@ -1236,7 +1296,7 @@ function update(dt){
  pl.acd-=dt;pl.atk-=dt;pl.inv-=dt;pl.lastHurt+=dt;if(pl.shake)pl.shake.t-=dt;
  if(play&&pl.dead){if(build.on)setBuild(false);fish=null;if(!pl.dropped){pl.dropped=1;dropAll()}pl.dead-=dt;if(pl.dead<=0){pl.dead=0;leaveCave(1);pl.x=SX*T+8;pl.y=SY*T+10;pl.hp=pl.max;pl.hun=pl.thr=8;pl.dropped=0;pl.kx=pl.ky=0;$('msg').style.display='none';hearts();for(const d of dinos)d.st=0}}
  else if(play){
-  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;
+  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+jx,iy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+jy;if(dlg)ix=iy=0;
   let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1}
   if(build.on){pl.mv=false;pl.t=0;if(m>.15&&!invOpen){build.cx+=ix*110*dt;build.cy+=iy*110*dt}
    const R0=buildR(),bx=build.cx-pl.x,by=build.cy-(pl.y-4),bm=Math.hypot(bx,by);if(bm>R0){build.cx=pl.x+bx/bm*R0;build.cy=pl.y-4+by/bm*R0}
@@ -1247,7 +1307,7 @@ function update(dt){
   {const k=1-Math.exp(-dt*16);pl.svx=(pl.svx||0)+((pl.mv?ix*SPD:0)-(pl.svx||0))*k;pl.svy=(pl.svy||0)+((pl.mv?iy*SPD:0)-(pl.svy||0))*k;
    if(Math.abs(pl.svx)+Math.abs(pl.svy)>.4)move(pl,pl.svx*dt,pl.svy*dt,4,4);else pl.svx=pl.svy=0}
   if(pl.mv){pl.t+=dt;pl.dir=Math.abs(ix)>Math.abs(iy)?(ix<0?2:3):(iy<0?1:0);pl.fx=ix/m;pl.fy=iy/m}else pl.t=0;
-  knock(pl,dt,4,4);if(!trans)checkPortal();trapUpdate(dt);
+  knock(pl,dt,4,4);if(!trans)checkPortal();trapUpdate(dt);dlgTick(dt);introStep();
   if(autoSwing&&pl.acd<=0&&!build.on&&(atkEl.classList.contains('on')||keys[' ']||keys.j||keys.k))action(); // holding the button keeps chopping / mining / firing
   for(const k in fires){const f=fires[k];if((f.z||0)!=lvl)continue;if((f.left-=dt)<=0){delete fires[k];const[x,y]=k.split(',').map(Number);if(objAt(x,y)==30)setObj(x,y,31)}}
   for(const k in cook){const c=cook[k];if((c.z||0)!=lvl)continue;const[x,y]=k.split(',').map(Number),o=objAt(x,y);if(o!=30&&o!=32)continue;for(let i=c.q.length-1;i>=0;i--){const e=c.q[i];if((e.t+=dt)>=30){c.q.splice(i,1);c.done.push(e.id);burst(x*T+8,y*T+4,'#ffd080',8)}}}
@@ -1293,6 +1353,7 @@ function drawDark(cx,cy){if(dark.width!=cv.width||dark.height!=cv.height){dark.w
  const a=activeItem(),held=a&&a.id=='torch';light(pl.x-cx,pl.y-8-cy,held?84:26);
  const x0=Math.max(0,cx/T-6|0),x1=(cx+VW)/T+6|0,y0=Math.max(0,cy/T-6|0),y1=(cy+VH)/T+6|0;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=objAt(x,y);if(o==18)light(x*T+8-cx,y*T+4-cy,76);else if(o==30||o==32)light(x*T+8-cx,y*T+6-cy,90);else if(o==16)light(x*T+8-cx,y*T-cy,34)}
+ if(cave&&cave.intro)light(12*T+8-cx,20*T-cy,90);
  if(fish)light(fish.x-cx,fish.y-cy,14);
  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(dark,0,0);
  // warm glow over torches
@@ -1301,7 +1362,7 @@ function drawDark(cx,cy){if(dark.width!=cv.width||dark.height!=cv.height){dark.w
  if(held)glow(pl.x-cx,pl.y-10-cy,60);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const o=objAt(x,y);if(o==18)glow(x*T+8-cx,y*T+3-cy,50);else if(o==30||o==32)glow(x*T+8-cx,y*T+6-cy,64)}
  ctx.globalCompositeOperation='source-over';
  if(lvlBan>0){ctx.globalAlpha=Math.min(1,lvlBan);ctx.font='bold 14px ui-monospace,Menlo,monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText(zoneName(),VW/2+1,VH*.3+1);ctx.fillStyle='#ffe9b0';ctx.fillText(zoneName(),VW/2,VH*.3);
-  ctx.font='8px ui-monospace,Menlo,monospace';ctx.fillStyle='#cbb';ctx.fillText(lvl<0?(looted.has(cave.key)?'The treasure is gone. Watch your step.':'Find the treasure. Mind the traps.'):lvl==1?'Find the ladder down · torches light the way':'Ladder up returns to the surface',VW/2,VH*.3+14);ctx.globalAlpha=1}}
+  ctx.font='8px ui-monospace,Menlo,monospace';ctx.fillStyle='#cbb';ctx.fillText(lvl==-3?"Your tribe's cave":lvl<0?(looted.has(cave.key)?'The treasure is gone. Watch your step.':'Find the treasure. Mind the traps.'):lvl==1?'Find the ladder down · torches light the way':'Ladder up returns to the surface',VW/2,VH*.3+14);ctx.globalAlpha=1}}
 const ufoS=[mk(32,18,g=>{ell(g,'#bfe8ff',16,6,7,5);R(g,'#5ad05a',12,5,2,3);R(g,'#5ad05a',18,5,2,3);R(g,'#111',12,5,1,1);R(g,'#111',19,5,1,1);ell(g,'#9a9aa4',16,11,15,4);ell(g,'#c8ccd4',16,10,13,2);R(g,'#6e6e78',4,13,24,1);for(let x=6;x<28;x+=5)R(g,'#ffe14d',x,12,2,1)}),
  mk(32,22,g=>{for(let y=0;y<14;y++){const hw=Math.round(y*1.1);R(g,'#6e6e78',16-hw,8+y,hw*2+1,1)}R(g,'#9a9aa4',10,16,13,2);ell(g,'#bfe8ff',16,9,6,4);R(g,'#5ad05a',13,8,2,3);R(g,'#5ad05a',18,8,2,3);R(g,'#111',13,8,1,1);R(g,'#111',19,8,1,1);R(g,'#ff4a4a',2,20,2,2);R(g,'#ff4a4a',28,20,2,2);R(g,'#ffe14d',15,20,2,2)})];
 let ufo=null;
@@ -1357,6 +1418,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  {const st=mode=='play'&&!pl.dead&&!build.on&&!mg&&activeItem();if(st&&IT[st.id]&&!(pl.inv>0&&Math.floor(pl.inv*12)%2)){const d=pl.dir,f=pl.mv&&pl.atk<=0?SEQ[Math.floor(pl.t*6)%4]:0,bob=d<2?(f==1?1:f==2?-1:0)*(d==0?-1:1):0;
   const H=[[12,10+bob],[4,9-bob],[6,10],[10,10]][d],hx=rp(pl.x)-8+H[0],hy=rp(pl.y)-14+H[1],sw=pl.atk>0?(1-pl.atk/.22)*2.2-1.1:0;
   L.push({y:pl.y+(d==1?-.1:.1),hand:{c:IT[st.id].c,x:hx,y:hy,fl:d==2||d==1,a:(d==2||d==1?-1:1)*sw}})}}
+ if(cave&&cave.intro)introProps(L);
  L.sort((a,b)=>a.y-b.y);
  for(const o of L){if(o.hand){const h=o.hand;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(h.a);if(h.fl)ctx.scale(-1,1);ctx.drawImage(h.c,-2,-9,11,11);ctx.restore();continue}if(o.s)sh(o.e.x,o.e.y,o.s);ctx.drawImage(o.i,o.x,o.dy);
   const d=o.e;if(d&&d.s&&d.bar>0){const w=Math.round(d.s.w*.6),bx=Math.round(d.x-w/2),by=o.dy-3;R(ctx,'#000',bx-1,by-1,w+2,3);R(ctx,'#e23b3b',bx,by,w,1);R(ctx,'#5ad05a',bx,by,Math.round(w*d.hp/d.s.hp),1)}}
@@ -1384,7 +1446,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get intro(){return intro},get dlg(){return dlg},dlgNext,skipIntro,cnt,get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
