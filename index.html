@@ -287,9 +287,21 @@ const flame=(g,k,x,y,s)=>{const o=[0,1,-1][k];ell(g,'#e8501c',x,y,3*s,4*s);ell(g
 const logs=(g,c,d)=>{line(g,d,3,13,12,10,2);line(g,d,3,10,12,13,2);line(g,c,3,12,12,9,1);line(g,c,3,9,12,12,1)};
 const CF=[0,1,2].map(k=>mk(16,16,g=>{ell(g,'rgba(0,0,0,.25)',8,13,7,2);[[2,12],[13,12],[4,14],[11,14],[8,15]].forEach(([x,y])=>{R(g,'#6e6e78',x,y,2,2);R(g,'#9a9aa4',x,y,2,1)});logs(g,'#8a5a32','#5a3519');flame(g,k,8,8,1)}));
 const CFOUT=mk(16,16,g=>{ell(g,'rgba(0,0,0,.25)',8,13,7,2);[[2,12],[13,12],[4,14],[11,14],[8,15]].forEach(([x,y])=>{R(g,'#6e6e78',x,y,2,2);R(g,'#9a9aa4',x,y,2,1)});logs(g,'#4a4a4a','#262626');R(g,'#8a8a8a',6,10,4,1);R(g,'#b0b0b0',7,10,1,1);R(g,'rgba(200,200,200,.35)',8,6,1,2);R(g,'rgba(200,200,200,.25)',9,3,1,2)});
-const FP=[0,1,2].map(k=>mk(16,16,g=>{ell(g,'rgba(0,0,0,.3)',8,13,8,3);ell(g,'#4a4a54',8,11,7,4);ell(g,'#1a1416',8,11,5,3);
- for(let i=0;i<10;i++){const a=i/10*6.283,x=8+Math.cos(a)*6.5|0,y=11+Math.sin(a)*3.6|0;R(g,i%2?'#8a8a96':'#9e9eaa',x-1,y-1,3,2);R(g,'#c4c4ce',x-1,y-1,2,1)}
- R(g,'#222',5,11,2,1);R(g,'#2a2a30',9,12,2,1);R(g,'#ff6a2a',6,12,1,1);R(g,'#ff9a3a',9,11,1,1);flame(g,k,8,8,1)}));
+const FP=[0,1,2].map(k=>mk(16,28,g=>{const ST='#8a8a96',SL='#a8a8b4',SD='#5e5e6a',MO='#4a4a54';
+ R(g,'rgba(0,0,0,.3)',1,25,15,3);
+ // chimney
+ R(g,MO,9,1,5,10);R(g,ST,10,1,3,10);R(g,SL,10,1,3,1);R(g,SD,9,0,5,2);R(g,'#2a2a30',10,0,3,1);[4,7].forEach(y=>R(g,MO,9,y,5,1));R(g,SL,10,5,1,1);R(g,SL,12,8,1,1);
+ // smoke
+ const sm=[[11,-1],[10,-3],[12,-5]];R(g,'rgba(210,210,215,.55)',sm[k][0],sm[k][1]+2,2,2);
+ // hearth body
+ R(g,MO,1,10,14,16);R(g,ST,2,11,12,14);R(g,SL,2,11,12,1);R(g,MO,1,9,14,2);R(g,SL,1,9,14,1);
+ for(const[y,o]of[[14,0],[18,3],[22,1]]){R(g,MO,2,y,12,1);for(let x=2+o;x<14;x+=5)R(g,MO,x,y-3,1,3)}
+ // arched opening with fire
+ R(g,'#1a1416',4,16,8,9);R(g,'#1a1416',5,15,6,1);R(g,SD,3,16,1,9);R(g,SD,12,16,1,9);R(g,SD,4,14,8,1);R(g,SD,4,15,1,1);R(g,SD,11,15,1,1);
+ const fl=[0,1,-1][k];R(g,'#c8401a',5,21,6,3);R(g,'#ff7a2a',6+fl,19,4,4);R(g,'#ffd060',7+fl,21,2,2);R(g,'#ff9a3a',7,18-k%2,1,2);
+ // iron door with bars
+ R(g,'#3a3a42',4,16,8,1);R(g,'#3a3a42',4,24,8,1);[4,6,8,10].forEach(x=>R(g,'#3a3a42',x+1,16,1,9));R(g,'#6a6a74',5,16,1,1);R(g,'#c8a040',11,20,1,1);
+ R(g,'#6e6e78',2,25,12,1)}));
 const filterSpr=w=>mk(16,16,g=>{ell(g,'rgba(0,0,0,.25)',8,15,6,1);R(g,'#5a3519',3,2,10,13);R(g,'#8a5a32',4,2,8,13);for(let x=5;x<12;x+=2)R(g,'#7a4a26',x,3,1,11);
  R(g,'#3a3a44',3,5,10,1);R(g,'#3a3a44',3,11,10,1);R(g,'#2a1a0c',6,6,4,4);R(g,w?'#4aa0e0':'#3a2a1a',6,6,4,1);R(g,'#d8c08a',6,7,4,1);R(g,'#1a1a1a',6,8,4,1);R(g,'#a08a60',6,9,4,1);
  R(g,'#6e6e78',12,12,3,1);R(g,'#6e6e78',14,13,1,1);if(w){R(g,'#4aa0e0',4,2,8,1);R(g,'#9ad8ff',5,2,2,1);R(g,'#7ac0f0',14,14,1,1)}});
@@ -315,7 +327,7 @@ const HUT=mk(32,32,g=>{ell(g,'rgba(0,0,0,.28)',16,29,14,3);ell(g,'#4a3020',16,19
 const BED=mk(16,16,g=>{R(g,'rgba(0,0,0,.28)',1,13,15,3);R(g,'#5a3519',1,1,14,14);R(g,'#7a4a26',2,2,12,12);R(g,'#e8dcc0',3,2,10,3);R(g,'#c8bca0',3,4,10,1);
  R(g,'#8a5a34',2,5,12,9);R(g,'#a87a4a',3,6,10,7);for(let i=0;i<9;i++)R(g,i%2?'#6a4024':'#c8986a',3+rnd()*9|0,6+rnd()*6|0,2,1);R(g,'#5a3519',1,13,2,2);R(g,'#5a3519',13,13,2,2)});
 const OBJIMG=[null,tree,rock,copperOre,ironOre,tableSpr,woodWall,stoneWall,fenceSpr,gateSpr,gateOpenSpr,doorSpr,doorOpenSpr,chestSpr,caveMouth,ladderDown,ladderUp,coalOre,torchSpr,pyrSpr,nada,SPK[0],dartSpr,dartSpr,plateSpr,plateDown,goldChest,goldOpen,dartSpr,dartSpr,CF[0],CFOUT,FP[0],FILT0,TG[0],nada,HUT,TOTEM,BONES,DEN,BED],
- OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-4,-4,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-2,-2,0,0,-16,-24,0,-32,0],OBJDX={19:-PYR*16,14:-CAV*16,36:-8,39:-24},FLAT={38:1,15:1,21:1,24:1,25:1};
+ OBJDY=[0,-16,0,0,0,0,-4,-4,-4,-4,-4,-4,-4,0,-64,0,-8,0,0,-224,0,0,0,0,0,0,0,0,0,0,-2,-2,-12,-2,0,0,-16,-24,0,-32,0],OBJDX={19:-PYR*16,14:-CAV*16,36:-8,39:-24},FLAT={38:1,15:1,21:1,24:1,25:1};
 const DARTV={22:[1,0],23:[-1,0],28:[0,1],29:[0,-1]};
 const BUILD={wood:6,stone:7,table:5,fence:8,gate:9,door:11,chest:13,torch:18,campfire:30,fireplace:32,filter:33,bed:40},UNBUILD={5:'table',6:'wood',7:'stone',8:'fence',9:'gate',10:'gate',11:'door',12:'door',13:'chest',18:'torch',32:'fireplace',33:'filter',40:'bed'};
 const CONN=new Set([6,7,8,9,10,11,12]),RAIL='#b07a44',RAILD='#8a5a32';
@@ -535,7 +547,7 @@ item('water_bucket','Bucket of Water',1,g=>{g.drawImage(IT.bucket.c,0,0);R(g,'#3
 item('canteen','Canteen',1,g=>{line(g,'#5e3719',3,2,6,5,1);line(g,'#5e3719',13,2,10,5,1);ell(g,'#6a3a1a',8,10,5,5);ell(g,'#9a5e30',8,10,4,4);R(g,'#b87a48',6,8,2,1);R(g,'#6e6e78',7,3,3,3);R(g,'#9a9aa4',7,3,3,1)},{grp:'Gear',info:'Fill it at a water filter that has finished filtering. Drinking from a full canteen is the only safe way to quench thirst.'});
 item('canteen_water','Canteen (Clean Water)',1,g=>{g.drawImage(IT.canteen.c,0,0);ell(g,'#3a8ad0',8,10,2,2);R(g,'#9ad8ff',7,9,1,1);R(g,'#4aa0e0',7,3,3,1)},{drink:4,grp:'Food',info:'Clean filtered water. Drink it to fill 4 thirst; the canteen stays empty afterwards so you can refill it.'});
 item('campfire','Campfire',16,g=>g.drawImage(CF[0],0,0),{place:30,grp:'Gear',info:'Place it and face it with raw meat or fish to cook: up to 4 at once, 30s each. It burns out after about 5 minutes; face the ashes with wood to relight it.'});
-item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],0,0),{place:32,grp:'Gear',info:'A stone fire ring fed with coal. Cook up to 6 raw meat or fish at once, 30s each. Never burns out.'});
+item('fireplace','Stone Fireplace',16,g=>g.drawImage(FP[0],3,0,9,16),{place:32,grp:'Gear',info:'A stone hearth with an iron door and chimney, fed with coal. Cook up to 6 raw meat or fish at once, 30s each. Never burns out.'});
 item('filter','Water Filter',16,g=>g.drawImage(FILT1,0,0),{place:33,grp:'Gear',info:'Pour in up to 4 buckets of water. Each bucket takes 30 seconds to run through the sand and charcoal, then fill a canteen from it. Surface only.'});
 item('table','Crafting Table',64,g=>g.drawImage(tableSpr,0,0),{place:5,grp:'Gear',info:'Place it on the ground, then face it and press the action button (or tap it) to use the 3×3 grid.'});
 const WT={club:{n:'Club',dmg:2,reach:11,cd:.55,f:'Clubs are among the oldest weapons; a simple heavy branch needs almost no shaping.'},
@@ -962,7 +974,7 @@ function progInd(){const vx0=camX-16,vy0=camY-16,vx1=camX+VW+16,vy1=camY+VH+16,p
   if(ico)ctx.drawImage(ico,cx-3,cy-3,6,6);if(n>1){ctx.font='bold 5px PixelFont,monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(n,cx+5.5,cy+7.5);ctx.fillStyle='#fff';ctx.fillText(n,cx+5,cy+7)}};
  const bub=(cx,cy,ico,n,col)=>{const b=Math.round(pulse*1.5);ctx.fillStyle=col;ctx.beginPath();ctx.arc(cx,cy-b,5.5,0,6.283);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();
   ctx.drawImage(ico,cx-4,cy-b-4,8,8);if(n>1){ctx.font='bold 5px PixelFont,monospace';ctx.textAlign='center';ctx.fillStyle='#000';ctx.fillText(n,cx+5.5,cy-b+7.5);ctx.fillStyle='#fff';ctx.fillText(n,cx+5,cy-b+7)}};
- for(const k in cook){const c=cook[k];if((c.z||0)!=lvl)continue;const[x,y]=k.split(',').map(Number),px=x*T+8,py=y*T-6;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;
+ for(const k in cook){const c=cook[k];if((c.z||0)!=lvl)continue;const[x,y]=k.split(',').map(Number),px=x*T+8,py=y*T-(objAt(x,y)==32?18:6);if(px<vx0||px>vx1||py<vy0||py>vy1)continue;
   if(c.done.length){bub(px-(c.q.length?7:0),py,IT[c.done[0]].c,c.done.length,'rgba(240,160,60,.95)')}
   if(c.q.length){const lit=objAt(x,y)!=31,f=Math.max(...c.q.map(e=>e.t))/30;ring(px+(c.done.length?7:0),py,f,lit?'#ffa040':'#8a8a8a',c.q.length,null)}}
  for(const k in filt){const f=filt[k];if(!f.raw&&!f.clean)continue;const[x,y]=k.split(',').map(Number);if(objAt(x,y)!=33)continue;const px=x*T+8,py=y*T-6;if(px<vx0||px>vx1||py<vy0||py>vy1)continue;
