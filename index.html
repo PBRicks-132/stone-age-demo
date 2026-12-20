@@ -715,6 +715,7 @@ const worn=()=>!!(inv&&inv.a[4]);
 const LISTS=()=>[inv.w,inv.h,inv.m,inv.b];
 const armorPts=()=>inv?inv.a.reduce((n,s)=>n+(s&&IT[s.id].pts||0),0):0;
 function slotRef(k){const i=+k.slice(1);return[{w:inv.w,h:inv.h,m:inv.m,a:inv.a,b:inv.b,c:craft&&craft.cells,k:craft&&craft.chest&&chests[craft.chest]}[k[0]],i]}
+function roomFor(id){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];for(const l of L)for(const s of l)if(!s||(s.id==id&&s.n<it.st))return 1;return 0}
 function addItem(id,n){const it=IT[id],L=[...(it.wp?[inv.w]:[]),inv.h,inv.m,...(worn()?[inv.b]:[])];
  for(const l of L)for(const s of l)if(n&&s&&s.id==id&&s.n<it.st){const k=Math.min(n,it.st-s.n);s.n+=k;n-=k}
  for(const l of L)for(let i=0;i<l.length&&n;i++)if(!l[i]){const k=Math.min(n,it.st);l[i]={id,n:k};n-=k}
@@ -1280,9 +1281,8 @@ function update(dt){
  for(let i=projs.length-1;i>=0;i--){const p=projs[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;let end=p.life<=0||solidAt(Math.floor(p.x/T),Math.floor((p.y+6)/T));
   if(!end)for(const d of dinos)if(Math.hypot(p.x-d.x,p.y-(d.y-d.s.h*.35))<d.s.hw+3){const m=Math.hypot(p.vx,p.vy);hurtDino(d,p.dmg,p.vx/m,p.vy/m);end=1;break}
   if(end){projs.splice(i,1);if(p.kind=='atlatl'&&!creative())dropItem(p.x-p.vx*dt,p.y+6,p.id,1);else burst(p.x,p.y,'#bbb',3)}}
- if(alive)for(let i=drops.length-1;i>=0;i--){const o=drops[i];o.t+=dt;const dx=pl.x-o.x,dy=pl.y-o.y,dist=Math.hypot(dx,dy);
-  if(o.t>.4&&dist<28&&dist>1){o.x+=dx/dist*90*dt;o.y+=dy/dist*90*dt}
-  if(o.t>.4&&dist<10){const left=addItem(o.id,o.n);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
+ if(alive)for(let i=drops.length-1;i>=0;i--){const o=drops[i];o.t+=dt;
+  if(o.t>.4&&(o.x/T|0)==(pl.x/T|0)&&(o.y/T|0)==(pl.y/T|0)&&roomFor(o.id)){const left=addItem(o.id,o.n);if(left<o.n)toast(`+${o.n-left} ${IT[o.id].n}`);o.n=left;if(!left)drops.splice(i,1)}}
  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.t-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;if(p.t<=0)parts.splice(i,1)}}
 const dark=document.createElement('canvas'),dg=dark.getContext('2d');
 function drawDark(cx,cy){if(dark.width!=cv.width||dark.height!=cv.height){dark.width=cv.width;dark.height=cv.height}
@@ -1384,7 +1384,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  if(mode=='play'){drawUfo(dt);drawTrans()}
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.game={get camX(){return camX},get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
