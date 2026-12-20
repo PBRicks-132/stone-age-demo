@@ -162,7 +162,7 @@ td:first-child{color:#d9a066;white-space:nowrap;width:1%;padding-right:10px}
 (()=>{
 'use strict';
 const T=16,$=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d'),hud=$('hud'),atkEl=$('atk');
-let seen=new Map(),marks=[],mapOpen=false,mapZ=2,mapC=null; // stone map state (see the map section)
+let seen=new Map(),marks=[],mapOpen=false,mapZ=2,mapC=null,safeDirty=1;const WALLDOOR={6:1,7:1,11:1,12:1}; // stone map state (see the map section)
 // ---------- art helpers ----------
 let seed=11;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const mk=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c};
@@ -740,7 +740,7 @@ function drawMap(){const c=$('mapcv'),dpr=devicePixelRatio||1,W=Math.min(innerWi
   if(!creative()){const f=findStack(x=>x.id=='coal');if(!f){toast('You need coal to draw on the map');return}const st=f[0][f[1]];st.n--;if(st.n<=0)f[0][f[1]]=null;renderHotbar()}
   marks.push({x:tx,y:ty});changed();drawMap()})})();
 // shelter: walls (6,7) and closed doors (11) in a closed loop around the player hide them from dinosaurs; fences and gates don't count, open doors leave a gap
-let plSafe=false,safeT=0;
+let plSafe=false; // rechecked only when a wall or door is placed, broken, opened or closed (and after respawn / load / changing zone)
 function enclosed(){const sx=pl.x/T|0,sy=pl.y/T|0,B=o=>o==6||o==7||o==11;if(B(objAt(sx,sy)))return false;const seen=new Set([sx*65536+sy]),q=[sx,sy];let h=0;
  while(h<q.length){const x=q[h++],y=q[h++];if(q.length>1800)return false;for(const[dx,dy]of DV){const nx=x+dx,ny=y+dy,k=nx*65536+ny;if(seen.has(k))continue;seen.add(k);if(B(objAt(nx,ny)))continue;q.push(nx,ny)}}return true}
 function steerTo(d,ex,ey,spd,stop){const ddx=ex-d.x,ddy=ey-d.y,dd=Math.hypot(ddx,ddy)||1;
@@ -874,7 +874,7 @@ function dayTick(dt){if(intro>=0||sleep)return;const was=isNight();dayT=(dayT+dt
    for(let j=0;j<12;j++){const a=Math.random()*6.283,r=Math.max(VW,VH)*.62,x=pl.x+Math.cos(a)*r,y=pl.y+Math.sin(a)*r;if(!inb(x/T|0,y/T|0)||hit(x,y,s.hw,s.hh))continue;
     dinos.push({s,x,y,dir:x<pl.x?3:2,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:chunkAt(x/T|0,y/T|0).k,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0});break}}}
  const gm=(Math.floor((now?1200+(dayT-DAYL)/(CYC-DAYL)*600:360+dayT/DAYL*840)/10+1e-6)*10)%1440,txt=`${now?'☾':'☀'} ${String(gm/60|0).padStart(2,'0')}:${String(gm%60).padStart(2,'0')}`;if(txt!=clockTxt)$('clock').textContent=clockTxt=txt}
-function respawnAt(){pl.x=SX*T+8;pl.y=SY*T+10;const b=pl.bed;if(!b)return;
+function respawnAt(){safeDirty=1;pl.x=SX*T+8;pl.y=SY*T+10;const b=pl.bed;if(!b)return;
  if(objAt(b.x,b.y)!=40){pl.bed=null;setTimeout(()=>{toast('Your bed is gone, so you woke up back at the start.');toastT=4},50);return}
  for(const[dx,dy]of[[0,1],[0,-1],[-1,0],[1,0],[-1,1],[1,1],[-1,-1],[1,-1]]){const x=(b.x+dx)*T+8,y=(b.y+dy)*T+10;if(!hit(x,y,4,4)){pl.x=x;pl.y=y;pl.dir=dy<0?1:0;return}}pl.x=b.x*T+8;pl.y=(b.y+1)*T+10}
 function tryBed(tx,ty){if(pl.ride){toast('Hop off first');return 1}if(!isNight()&&dayT<DAYL-40){toast('You can only sleep at night');return 1}
@@ -957,7 +957,7 @@ const inb=(tx,ty)=>tx>=0&&ty>=0&&tx<WTL&&ty<WTL;
 const objAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).o[(ty&31)*CS+(tx&31)]:0;
 const tileAt=(tx,ty)=>inb(tx,ty)?chunkAt(tx,ty).t[(ty&31)*CS+(tx&31)]:5;
 function setTile(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.t[i]=v;(mods[c.k]||(mods[c.k]={}))['t'+i]=v;c.cv=null;if(inb(tx,ty+1))chunkAt(tx,ty+1).cv=null}
-function setObj(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);c.o[i]=v;(mods[c.k]||(mods[c.k]={}))[i]=v}
+function setObj(tx,ty,v){const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31),old=c.o[i];if(WALLDOOR[old]||WALLDOOR[v])safeDirty=1;c.o[i]=v;(mods[c.k]||(mods[c.k]={}))[i]=v}
 const solidAt=(tx,ty)=>{if(!inb(tx,ty))return 1;const c=chunkAt(tx,ty),i=(ty&31)*CS+(tx&31);return SOLIDT(c.t[i])||(c.o[i]&&!PASS[c.o[i]])};
 const hit=(x,y,hw,hh)=>{const x0=x-hw,x1=x+hw,y0=y-hh,y1=y+1;if(x0<0||y0<0||x1>WPX||y1>WPX)return true;
  for(let ty=Math.floor(y0/T);ty<=Math.floor((y1-.01)/T);ty++)for(let tx=Math.floor(x0/T);tx<=Math.floor((x1-.01)/T);tx++)
@@ -1292,7 +1292,7 @@ let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr,bed:pl.bed}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr,bed:pl.bed};
  try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,seen:Object.fromEntries(seen),marks,tame:dinos.filter(e=>e.tame).map(packD).concat(...Object.values(tameS)),drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
-function resetWorld(){if(pl.ride)pl.ride=null;stashTame();for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
+function resetWorld(){safeDirty=1;plSafe=false;if(pl.ride)pl.ride=null;stashTame();for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
  SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}} // migrate pre-backpack saves
@@ -1550,7 +1550,7 @@ function update(dt){
   if(!creative()){pl.hunT=(pl.hunT||0)+dt*(isNight()&&!lvl?1.4:1);pl.thrT=(pl.thrT||0)+dt*(curB==1&&!lvl?1.8:1);if(pl.hunT>90){pl.hunT=0;pl.hun=Math.max(0,pl.hun-1);hearts();if(pl.hun==2)toast("You're getting hungry")}if(pl.thrT>60){pl.thrT=0;pl.thr=Math.max(0,pl.thr-1);hearts();if(pl.thr==2)toast("You're getting thirsty")}
    if((!pl.hun||!pl.thr)&&(pl.nt+=dt)>8){pl.nt=0;pl.hp=Math.max(0,pl.hp-1);pl.lastHurt=0;hearts();burst(pl.x,pl.y-8,pl.thr?'#e0a040':'#4aa0e0',4);if(pl.hp<=.01){pl.dead=2.5;$('msg').textContent=pl.thr?'Starved':'Died of thirst';$('msg').style.display='block'}}}
   if(pl.hp<pl.max&&pl.lastHurt>6&&(creative()||pl.hun>=7&&pl.thr>=7)&&(pl.rg+=dt)>3){pl.rg=0;pl.hp=Math.min(pl.max,Math.floor(pl.hp)+1);hearts()}}
- const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2,TAG=Math.max(VW,VH)*.42;if((safeT-=dt)<=0){safeT=.4;const was=plSafe;plSafe=alive&&enclosed();if(plSafe&&!was)for(const d of dinos)if(d.st==2&&!d.tgt){d.st=0;d.timer=0;d.wp=null}} // carnivores notice you within half the portrait screen width
+ const alive=play&&!pl.dead,AG=Math.min(VW,VH)/2,TAG=Math.max(VW,VH)*.42;if(safeDirty&&alive){safeDirty=0;const was=plSafe;plSafe=alive&&enclosed();if(plSafe&&!was)for(const d of dinos)if(d.st==2&&!d.tgt){d.st=0;d.timer=0;d.wp=null}} // carnivores notice you within half the portrait screen width
  for(const d of dinos){if(d===pl.ride){d.cd-=dt;d.hurt-=dt;d.bar-=dt;continue}const s=d.s,blocked=d.bx||d.by;d.bx=d.by=0;d.cd-=dt;d.hurt-=dt;d.bar-=dt;
   const dx=pl.x-d.x,dy=pl.y-d.y,dist=Math.hypot(dx,dy)||1;
   // carnivores hunt other dinosaurs first: herbivores flee, omnivores turn and fight
