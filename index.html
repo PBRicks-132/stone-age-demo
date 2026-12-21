@@ -638,6 +638,7 @@ function weatherDraw(g,a){const snow=curB==3,dt=Math.min(.05,nowT-wLast||0);wLas
  for(const p of WP){if(snow){const sz=p.z>.85?3:p.z>.55?2:1,x=Math.round(p.x),y=Math.round(p.y);g.fillStyle=`rgba(70,90,130,${.25+.3*p.z})`;g.fillRect(x+1,y+1,sz,sz);g.fillStyle=`rgba(255,255,255,${.6+.4*p.z})`;g.fillRect(x,y,sz,sz)}
   else{const L=3+p.z*7,vy=200+260*p.z;g.strokeStyle=`rgba(185,205,255,${.18+.42*p.z})`;g.lineWidth=p.z>.8?1.2:.8;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-wind*L,p.y-L);g.stroke()}}}
 let fires={},filt={},cook={},nowT=0,wx={rain:0,a:0,next:40,bio:0},coldT=0,curB=0; // fires: 'x,y' -> {left seconds, z zone}; filt: 'x,y' -> {raw, clean, t}
+let caveSt={}; // per-level cave memory: mods, drops, chests, filters, fires, cook
 let SEED=1337,mods={},lvl=0,cave=null,wmods=null,wdrops=[],caveRet=null,trans=null,lvlBan=0,deepest=0;const CW=48;
 const hash=(x,y,s)=>{let h=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,-1640531535)|0;h=Math.imul(h^h>>>13,1274126177);h^=h>>>16;return(h>>>0)/4294967296};
 const sm=t=>t*t*(3-2*t);
@@ -762,9 +763,9 @@ function buildCave(L){const r=rng(SEED*31+L*7919),t=new Uint8Array(CW*CW).fill(8
  for(let i=0;i<CW*CW;i++)if(t[i]==6&&r()<.4)t[i]=7;
  o[I(sx,sy)]=16;o[I(far[0],far[1])]=15;
  // rocks and ores, richer deeper down
- const cu=.12+Math.min(L,10)*.015,fe=L>=6?.04+Math.min(L,10)*.015:0,co=.22; // iron only from level 6 down
+ const cu=.08+Math.min(L,10)*.01,fe=L>=6?.03+Math.min(L,10)*.01:0,co=.2; // iron only from level 6 down
  for(let y=2;y<CW-2;y++)for(let x=2;x<CW-2;x++){const i=I(x,y);if(t[i]!=6&&t[i]!=7||o[i]||Math.hypot(x-sx,y-sy)<4||Math.hypot(x-far[0],y-far[1])<2)continue;
-  if(r()<.1){const v=r();o[i]=v<fe?4:v<fe+cu?3:v<fe+cu+co?17:2}}
+  if(r()<.06){const v=r();o[i]=v<fe?4:v<fe+cu?3:v<fe+cu+co?17:2}}
  for(let y=0;y<CW;y++)for(let x=0;x<CW;x++){const i=I(x,y);if(t[i]==8&&y<CW-1&&t[I(x,y+1)]!=8&&t[I(x,y+1)]!=9)t[i]=9}
  return{t,o,sx,sy,far,lake,reach:q.filter(([x,y])=>D[I(x,y)]>10)}}
 // ---------- survival intro: home cave with the Elder and Grok ----------
@@ -940,10 +941,14 @@ function spawnAliens(L){const pool=AL.filter(a=>a.lvl<=L&&a.lvl>=Math.min(L,10)-
   if(!hit(px,py,s.hw,s.hh))dinos.push({s,x:px,y:py,dir:r()<.5?2:3,t:0,vx:0,vy:0,kx:0,ky:0,timer:0,home:-1,hp:s.hp,st:0,ft:0,cd:0,hurt:0,bar:0})}}
 const zoneName=()=>lvl==-3?'HOME CAVE':lvl<0?'PYRAMID':lvl?'CAVE · LEVEL '+lvl:(BNAME[curB]||'').toUpperCase();
 function modeLabel(){$('mode').textContent=[sv&&sv.mode=='creative'?'CREATIVE':'',zoneName()].filter(Boolean).join(' · ')}
+function caveKeys(L){const inC=k=>{const[x,y]=k.split(',').map(Number);return x<CW&&y<CW},pick=(o,f)=>{const r={};for(const k in o)if(f(k,o[k]))r[k]=o[k];return r};
+ return{mods,drops:drops.map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life})),chests:pick(chests,inC),filt:pick(filt,inC),fires:pick(fires,(k,f)=>f.z==L),cook:pick(cook,(k,f)=>f.z==L)}}
+function stowCave(){if(lvl<=0)return;const s=caveSt[lvl]=caveKeys(lvl);for(const k in s.chests)delete chests[k];for(const k in s.filt)delete filt[k]}
+function loadCave(L){const s=caveSt[L];if(!s)return;mods=s.mods;Object.assign(chests,s.chests);Object.assign(filt,s.filt);Object.assign(fires,s.fires);Object.assign(cook,s.cook);drops.push(...s.drops.map(e=>({...e,t:1})))}
 function goCave(L,etx,ety){if(trans)return;trans={t:0,fn:()=>{if(invOpen)closeInv();setBuild(false);fish=null;
-  if(!lvl){caveRet={x:etx*T+8,y:(ety+1)*T+10};wmods=mods;wdrops=drops.splice(0)}else drops.length=0;
-  mods={};lvl=L;deepest=Math.max(deepest,L);resetWorld();cave=buildCave(L);pl.x=cave.sx*T+8;pl.y=(cave.sy+1)*T+10;pl.dir=0;pl.kx=pl.ky=0;spawnAliens(L);lvlBan=2.2;modeLabel()}}}
-function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBuild(false);fish=null;lvl=0;cave=null;mods=wmods;resetWorld();drops.length=0;drops.push(...wdrops);wdrops=[];pl.x=caveRet.x;pl.y=caveRet.y;pl.dir=0;pl.kx=pl.ky=0;modeLabel()};
+  if(!lvl){caveRet={x:etx*T+8,y:(ety+1)*T+10};wmods=mods;wdrops=drops.splice(0)}else{stowCave();drops.length=0}
+  mods={};lvl=L;deepest=Math.max(deepest,L);resetWorld();loadCave(L);cave=buildCave(L);pl.x=cave.sx*T+8;pl.y=(cave.sy+1)*T+10;pl.dir=0;pl.kx=pl.ky=0;spawnAliens(L);lvlBan=2.2;modeLabel()}}}
+function leaveCave(now){const f=()=>{if(!lvl)return;if(invOpen)closeInv();setBuild(false);fish=null;stowCave();lvl=0;cave=null;mods=wmods;resetWorld();drops.length=0;drops.push(...wdrops);wdrops=[];pl.x=caveRet.x;pl.y=caveRet.y;pl.dir=0;pl.kx=pl.ky=0;modeLabel()};
  if(now)f();else if(!trans)trans={t:0,fn:f}}
 function checkPortal(){const tx=Math.floor(pl.x/T),ty=Math.floor((pl.y-3)/T),o=objAt(tx,ty);if(o==19&&!lvl)goPyr(tx,ty);else if(o==14&&!lvl)goCave(1,tx,ty);else if(o==15&&lvl)goCave(lvl+1);else if(o==16&&lvl)leaveCave()}
 function bake(c){c.cv=mk(CPX,CPX,g=>{for(let y=0;y<CS;y++)for(let x=0;x<CS;x++){const v=c.t[y*CS+x],b=c.b?c.b[y*CS+x]:0,wx=c.cx*CS+x,wy=c.cy*CS+y;
@@ -1052,7 +1057,7 @@ function showTip(sel,id){const t=$('tip');const el=id&&$('inv').querySelector(se
  const r=el.getBoundingClientRect();t.textContent=IT[id].n;t.style.left=(r.left+r.width/2)+'px';t.style.top=(r.bottom+3)+'px';t.style.display='block'}
 function moveHeld(e){if(invOpen){const h=$('held');h.style.left=e.clientX+'px';h.style.top=e.clientY+'px'}}
 // ---------- combat & gathering ----------
-const OBJ={34:{n:'grass',hp:1,c:'#62ae40',drop:[],rnd:[['fern',1,.45]],grass:1},1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',2],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',2]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
+const OBJ={34:{n:'grass',hp:1,c:'#62ae40',drop:[],rnd:[['fern',1,.45]],grass:1},1:{n:'tree',hp:10,c:'#5a3519',drop:[['wood',3]]},2:{hp:24,need:0,c:'#9a9aa4',drop:[['stone',2]]},3:{hp:36,need:1,c:'#d8803e',drop:[['copper',1],['stone',1]]},4:{hp:48,need:2,c:'#c8ccd4',drop:[['iron',1]]},17:{hp:20,need:0,c:'#333',drop:[['coal',2]]}};
 const LIFE_PL=300,LIFE_W=120; // ground items vanish: 5 min if a player let go of them, 2 min if they spawned from the world
 function dropItem(x,y,id,n,w){drops.push({x:x+(Math.random()*8-4),y:y+(Math.random()*6-3),id,n,t:0,life:w?LIFE_W:LIFE_PL})}
 function frontTile(d){const[ux,uy]=DV[pl.dir];return[Math.floor((pl.x+ux*d)/T),Math.floor((pl.y-4+uy*d)/T)]}
@@ -1292,10 +1297,10 @@ const SKEY=i=>'stoneage_save_'+i;
 let sbox=null;const toast2=m=>{$('sbMsg').textContent=m};
 const readSave=i=>{try{return JSON.parse(localStorage.getItem(SKEY(i)))}catch(e){return null}};
 function saveGame(){if(mode!='play'||!sv)return;const p=lvl?{x:caveRet.x,y:caveRet.y,hp:pl.hp,dir:0,hun:pl.hun,thr:pl.thr,bed:pl.bed}:{x:pl.x,y:pl.y,hp:pl.hp,dir:pl.dir,hun:pl.hun,thr:pl.thr,bed:pl.bed};
- try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,chests,fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),filt,cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,seen:Object.fromEntries(seen),marks,tame:dinos.filter(e=>e.tame).map(packD).concat(...Object.values(tameS)),drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
+ try{localStorage.setItem(SKEY(sv.slot),JSON.stringify({v:1,mode:sv.mode,seed:SEED,time:sv.time,created:sv.created,saved:Date.now(),intro,tribeKills,dayT,pl:p,inv,act,mods:lvl?wmods:mods,...(()=>{const cs=lvl>0?{...caveSt,[lvl]:caveKeys(lvl)}:caveSt,cur=lvl>0?cs[lvl]:{chests:{},filt:{}},no=c=>o=>Object.fromEntries(Object.entries(o).filter(([k])=>!(k in c)));return{caves:cs,chests:no(cur.chests)(chests),filt:no(cur.filt)(filt)}})(),fires:Object.fromEntries(Object.entries(fires).filter(([k,f])=>!f.z)),cook:Object.fromEntries(Object.entries(cook).filter(([k,f])=>!f.z)),deepest,looted:[...looted],ufoIn,seen:Object.fromEntries(seen),marks,tame:dinos.filter(e=>e.tame).map(packD).concat(...Object.values(tameS)),drops:(lvl?wdrops:drops).map(({x,y,id,n,d,w,life})=>({x,y,id,n,d,w,life:life==null?null:Math.round(life)}))}))}catch(e){toast('Could not save: storage full?')}}
 function resetWorld(){safeDirty=1;plSafe=false;if(pl.ride)pl.ride=null;stashTame();for(const k in fires)if(fires[k].z)delete fires[k];for(const k in cook)if(cook[k].z)delete cook[k];chunks.clear();dinos.length=0;parts.length=0;projs.length=0;objHp.clear();tps.length=0;boulders.length=0;pl.poison=0}
 function startGame(slot,d,gmode){if(invOpen)closeInv();
- SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
+ SEED=d?d.seed:(Math.random()*2147483647|0);lvl=0;cave=null;trans=null;lvlBan=0;mods=d?d.mods:{};caveSt=d&&d.caves||{};chests=d&&d.chests||{};fires=d&&d.fires||{};filt=d&&d.filt||{};cook=d&&d.cook||{};tribeKills=d&&d.tribeKills||{};tribeAlert={};dayT=d&&d.dayT!=null?d.dayT:60;sleep=null;nightSpawnT=40;clockTxt='';deepest=d&&d.deepest||0;looted=new Set(d&&d.looted||[]);ufoIn=d&&d.ufoIn||3600+Math.random()*3600;inv=newInv();
  if(d){if(d.inv.a)inv=d.inv;else{const old=d.inv;inv.w=old.w;inv.h=old.h;old.m.forEach(x=>{if(x){const left=addItem(x.id,x.n);if(left)d.drops=(d.drops||[]).concat([{x:d.pl.x,y:d.pl.y+10,id:x.id,n:left}])}})}}if(!inv.q)inv.q=[null]; // migrate pre-backpack saves
  act=d&&d.act!=null?d.act:'w0';
  sv={slot,mode:d?d.mode||'survival':gmode,time:d?d.time:0,created:d?d.created:Date.now()};
@@ -1699,7 +1704,7 @@ function frame(now){nowT=now/1000;if(cv.clientWidth+"x"+cv.clientHeight+"@"+(dev
  drawSleep();
  if(mode=='play'){const ptx=pl.x/T|0,pty=pl.y/T|0,h=`${info}\ntile ${ptx},${pty} · chunk ${ptx>>5},${pty>>5} · loaded ${chunks.size} · dinos ${dinos.length}`;if(h!==hudT)hud.textContent=hudT=h}
  requestAnimationFrame(frame)}
-window.__set=(x,y,v)=>setObj(x,y,v);window.__safe=()=>plSafe;window.__tr=()=>dinos.filter(d=>d.site);window.__SP=SP;window.__dinos=dinos;window.__hurt=hurtDino;window.__site=siteAt;window.game={get camX(){return camX},get dayT(){return dayT},set dayT(v){dayT=v},get sleep(){return sleep},nightF,isNight,get nightAgg(){return nightAgg},get intro(){return intro},get dlg(){return dlg},dlgNext,skipIntro,cnt,get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
+window.__set=(x,y,v)=>setObj(x,y,v);window.__safe=()=>plSafe;window.__tr=()=>dinos.filter(d=>d.site);window.__SP=SP;window.__dinos=dinos;window.__hurt=hurtDino;window.__site=siteAt;window.game={get camX(){return camX},get dayT(){return dayT},set dayT(v){dayT=v},get sleep(){return sleep},nightF,isNight,get nightAgg(){return nightAgg},get intro(){return intro},get dlg(){return dlg},dlgNext,skipIntro,cnt,get cook(){return cook},get wx(){return wx},biomeAt,get curB(){return curB},dropAll,get fires(){return fires},get filt(){return filt},swapActive,get nowT(){return nowT},get drops(){return drops.map(o=>o.id)},get dropsRaw(){return drops},pl,dinos,SP,IT,REC,RECIPE,sig,hit,tileAt,objAt,runCmd,get ufo(){return ufo},get ufoIn(){return ufoIn},goCave,buildCave,goPyr,get boulders(){return boulders},get tps(){return tps},get looted(){return looted},spawnBoulder,forceUfo(k){ufo={t:0,l:true,y:VH*.25,k:k||0,dy:0}},leaveCave,get lvl(){return lvl},get cave(){return cave},get trans(){return trans},AL,get chests(){return chests},useObj,get fish(){return fish},get mg(){return mg},set mgHold(v){mgHold=v},action,addItem,startGame,quitToMenu,openInv,clickSlot,clickOut,get inv(){return inv},get craft(){return craft},get act(){return act},set act(v){act=v;renderHotbar()}}; // console access for testing
 show('title');requestAnimationFrame(frame);
 // self-update: Home Screen apps can keep serving a cached copy. Ask the server (bypassing the cache) which version is live,
 // and if it differs from this one, reload from a fresh URL. Runs at launch and whenever the app comes back to the foreground.
